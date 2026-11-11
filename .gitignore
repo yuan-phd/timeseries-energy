@@ -1,0 +1,36 @@
+# Never commit: data, predictions, caches, secrets, local agent instructions
+data/
+predictions/
+cache/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+CLAUDE.md
+.claude/
+
+# Data file formats anywhere in the tree
+*.parquet
+*.csv
+*.zip
+*.xml
+*.feather
+*.pkl
+*.npz
+*.npy
+# Exception mechanism (unused for now): small hand-written CSVs in docs/ only, e.g.
+# !docs/<name>.csv
+
+# Run logs
+logs/
+*.log
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
