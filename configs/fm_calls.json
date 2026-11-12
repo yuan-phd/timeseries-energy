@@ -1,0 +1,56 @@
+{
+ "tolerance": 0.0001,
+ "one_call": {
+  "timestral209m|none": {
+   "use": false,
+   "max_abs_diff": 0.001220703125
+  },
+  "timestral209m|past_only": {
+   "use": false,
+   "max_abs_diff": 0.00096893310546875
+  },
+  "timestral209m|known_future": {
+   "use": false,
+   "max_abs_diff": 724.949462890625
+  },
+  "timestral28m|none": {
+   "use": false,
+   "max_abs_diff": 0.0029296875
+  },
+  "timestral28m|known_future": {
+   "use": false,
+   "max_abs_diff": 720.224365234375
+  },
+  "chronos2|none": {
+   "use": false,
+   "max_abs_diff": 147.818603515625
+  },
+  "chronos2|past_only": {
+   "use": false,
+   "max_abs_diff": 58.024169921875
+  },
+  "chronos2|known_future": {
+   "use": false,
+   "max_abs_diff": 310.44970703125
+  },
+  "timesfm25|none": {
+   "use": true,
+   "max_abs_diff": 0.0
+  }
+ },
+ "batch_size": {
+  "timestral209m__none": 1,
+  "timestral209m__none_realtime": 1,
+  "timestral209m__past_only": 1,
+  "timestral209m__known_future": 1,
+  "timestral28m__none": 1,
+  "timestral28m__none_realtime": 1,
+  "timestral28m__known_future": 1,
+  "chronos2__none": 1,
+  "chronos2__none_realtime": 1,
+  "chronos2__past_only": 1,
+  "chronos2__known_future": 1,
+  "timesfm25__none": 16,
+  "timesfm25__none_realtime": 32
+ }
+}

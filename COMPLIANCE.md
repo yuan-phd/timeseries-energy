@@ -47,7 +47,26 @@ Checked 2026-11-11. Models are downloaded by the user from their original hosts;
 | XGBoost | https://github.com/dmlc/xgboost/blob/master/LICENSE | 2026-11-11 | `b96f9cead5f4ea4c0a217bd9d879427443a353598fb72694f2d8c4428b53a6af` | Apache-2.0 | OK |
 | holidays 0.108 (Python package; licence file shipped in the installed package) | https://github.com/vacanza/holidays/blob/main/LICENSE | 2026-11-11 | `a9a45b34c5338850f987329f35102934ec96d2b3a44563998bccc01bd9c9e3e9` | MIT | OK |
 
-The remaining Python libraries in environment.yml (pandas, NumPy, PyArrow, SciPy, scikit-learn, requests, lxml, matplotlib, python-dotenv, pytest) are under permissive licences (BSD, Apache-2.0, MIT, PSF-compatible) and are used unmodified.
+### Model revisions and code versions used
+
+Weights are loaded from the local Hugging Face cache at these exact repository commits (offline, `HF_HUB_OFFLINE=1`); the same hashes are in `configs/fm_models.json`. Checked 2026-11-12: each equals the repository's `main` on that day. Code versions are pinned in `environment-fm.yml` (environment `afrr4-fm`, CPU).
+
+| Model | Hugging Face repository | Revision (commit) |
+|---|---|---|
+| Timestral-209M | mistralai/Timestral-209M | `9874d252ab0aae16f7f7c999f98f98d6ad7d8365` |
+| Timestral-28M | mistralai/Timestral-28M | `49b26409ac87b5935539a5d8ffe7f397b720db47` |
+| Chronos-2 | amazon/chronos-2 | `29ec3766d36d6f73f0696f85560a422f50e8498c` |
+| TimesFM 2.5 200M | google/timesfm-2.5-200m-pytorch | `1d952420fba87f3c6dee4f240de0f1a0fbc790e3` |
+
+| Code | Version |
+|---|---|
+| timestral | git `a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff` (github.com/mistralai/timestral, version 1.0.0) |
+| timesfm | git `e51928e27119cb17bebc005be2696b75e0a9e688` (github.com/google-research/timesfm, version 3.0.2; only the Apache-2.0 TimesFM 2.5 code path and weights are used, not the TimesFM 3.0 weights, which have a non-commercial licence) |
+| chronos-forecasting | 2.3.2 (PyPI) |
+| torch | 2.15.0 (PyPI, CPU) |
+| transformers | 5.22.2 (PyPI) |
+
+The remaining Python libraries in environment.yml (pandas, NumPy, PyArrow, SciPy, scikit-learn, requests, lxml, matplotlib, python-dotenv, pytest) and environment-fm.yml (additionally PyTorch, transformers, huggingface_hub, safetensors, accelerate, einops) are under permissive licences (BSD, Apache-2.0, MIT, PSF-compatible) and are used unmodified.
 
 ## Attribution texts
 
