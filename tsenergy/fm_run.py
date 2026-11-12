@@ -13,6 +13,7 @@ unit (config none, plan 8.1) forecasts 1 h only. Each unit runs in its own proce
 CHUNK origins (atomic rename); a restart skips finished chunks. The final file per unit
 is predictions/fm/<model>__<config>.parquet in the schema of metrics.SCHEMA."""
 import argparse
+import hashlib
 import json
 import logging
 import os
@@ -50,6 +51,30 @@ BS_CANDIDATES = [16, 20, 32, 64]
 TOL = 1e-4
 
 log = logging.getLogger("fm")
+EXIT_INPUT = 4          # unit exit code for an input-construction failure -> abort the whole batch
+
+
+class InputError(RuntimeError):
+    """Building model inputs failed: affects every unit, so the batch is aborted."""
+
+
+def dataset_sha():
+    h = hashlib.sha256()
+    with open(C.DATASET, "rb") as fh:
+        for b in iter(lambda: fh.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def preflight():
+    """Abort conditions checked before the batch and before every unit: the FM leakage
+    check passed and the dataset is unchanged since it ran."""
+    lk = C.RESULTS / "fm_leakage_check.json"
+    if not lk.exists() or not json.loads(lk.read_text()).get("pass"):
+        return "fm leakage check missing or not passed"
+    if C.DATASET.stat().st_mtime > lk.stat().st_mtime:
+        return "dataset modified after the fm leakage check"
+    return None
 
 
 def setup_logging(path=None):
@@ -100,7 +125,10 @@ def predict_window(m, df, T, L, config, variant, bs):
     """Quantile windows (n, L, 21) for origins T, bs origins per model call."""
     out = []
     for i in range(0, len(T), bs):
-        X = FI.build_fm(df, T[i:i + bs], L, variant, arrays=FI.CONFIG_ARRAYS[config])
+        try:
+            X = FI.build_fm(df, T[i:i + bs], L, variant, arrays=FI.CONFIG_ARRAYS[config])
+        except Exception as e:
+            raise InputError(f"build_fm failed at {T[i]}: {e!r}") from e
         out.append(m.predict(X, L, config))
     return np.concatenate(out)
 
@@ -399,15 +427,34 @@ def run_batch(batch, mode="test", out_dir=None):
     logfile = (C.ROOT / "logs" / f"fm_batch{batch}.log") if mode == "test" else out_dir / "run.log"
     assert CALLS.exists(), "run `checks` first"
     failed = []
+    err = preflight()
+    sha0 = dataset_sha()
+    log.info(f"batch {batch} preflight: {err or 'ok'}; dataset sha256 {sha0}")
     for model, config, variant in BATCHES[batch]:
+        err = err or preflight() or (None if dataset_sha() == sha0 else "dataset changed during the run")
+        if err:
+            return abort(batch, mode, out_dir, err, failed)
         log.info(f"start {unit_name(model, config, variant)}")
         rc = spawn_unit(model, config, variant, mode, out_dir, logfile)
+        if rc == EXIT_INPUT:
+            return abort(batch, mode, out_dir, f"input construction failed in {unit_name(model, config, variant)}"
+                         f" (see {logfile})", failed)
         if rc != 0:
             failed.append(unit_name(model, config, variant))
             log.error(f"unit {unit_name(model, config, variant)} failed (exit {rc}); continuing with the next unit")
     rep = sanity(batch, mode, out_dir)
     rep["failed_units"] = failed
     log.info(f"batch {batch} finished; failed units: {failed}")
+    return rep
+
+
+def abort(batch, mode, out_dir, reason, failed):
+    """Stop the whole batch cleanly: finished chunks stay; `run --batch N` resumes."""
+    rep = {"batch": batch, "aborted": True, "reason": reason, "failed_units": failed,
+           "time": pd.Timestamp.now(tz="UTC").isoformat()}
+    dest = C.RESULTS / f"fm_batch{batch}_abort.json" if mode == "test" else Path(out_dir) / f"fm_batch{batch}_abort.json"
+    dest.write_text(json.dumps(rep, indent=1))
+    log.error(f"batch {batch} ABORTED: {reason}; finished chunks kept, rerun the same command to resume -> {dest}")
     return rep
 
 
@@ -468,7 +515,11 @@ def main():
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     if a.cmd == "unit":
         setup_logging()
-        run_unit(a.model, a.config, a.variant, a.mode, a.out or PRED_DIR)
+        try:
+            run_unit(a.model, a.config, a.variant, a.mode, a.out or PRED_DIR)
+        except InputError as e:
+            log.error(f"unit {unit_name(a.model, a.config, a.variant)}: {e}")
+            sys.exit(EXIT_INPUT)
         return
     setup_logging(C.ROOT / "logs" / f"fm_{a.cmd}.log")
     C.RESULTS.mkdir(exist_ok=True)
