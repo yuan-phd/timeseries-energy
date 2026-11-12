@@ -13,7 +13,12 @@ from . import metrics as M
 N_BOOT = 1000
 SEED = 0
 BLOCKS = {"1d": 1, "7d": 7}
-REFERENCE = ("xgb_tuned", "all")  # paired differences are taken against this model
+REFERENCE = ("xgb_tuned", "all")  # paired differences are taken against this model ...
+REFERENCES = {"standard": REFERENCE, "realtime": ("xgb_tuned", "all_realtime")}  # ... per variant (plan 8.1)
+FM_MODELS = ("timestral209m", "timestral28m", "chronos2", "timesfm25")
+# Holm families (DEVIATIONS.md entry 11): foundation configurations vs the variant's reference
+HOLM_FAMILY = {"standard": 9, "realtime": 4}
+HOLM_KEYS = ["horizon", "variant", "period", "stratum", "subset", "block", "metric"]
 TEST_PERIODS = ["test_a", "test_b"]
 
 
@@ -73,18 +78,19 @@ def _eval_group(key, G, period_start):
                 rows.append({**key, "block": bname, "model": k[0], "config": k[1], "metric": met,
                              "estimate": est, "ci_lo": lo, "ci_hi": hi, "n": point[k]["n"],
                              "n_spikes": point[k]["n_spikes"], "base_rate": point[k]["base_rate"]})
-        if REFERENCE in boot:
+        ref = REFERENCES[key["variant"]]
+        if ref in boot:
             for k in eval_models:
-                if k == REFERENCE:
+                if k == ref:
                     continue
                 for met in boot[k].columns:
                     if met in ("n", "n_spikes", "base_rate", "brier_clim"):
                         continue
-                    d = boot[k][met] - boot[REFERENCE][met]
+                    d = boot[k][met] - boot[ref][met]
                     lo, hi = M.percentile_ci(d)
                     diffs.append({**key, "block": bname, "model": k[0], "config": k[1],
-                                  "minus": "/".join(REFERENCE), "metric": met,
-                                  "estimate": point[k][met] - point[REFERENCE][met],
+                                  "minus": "/".join(ref), "metric": met,
+                                  "estimate": point[k][met] - point[ref][met],
                                   "ci_lo": lo, "ci_hi": hi, "p_boot": M.bootstrap_p(d)})
     return rows, diffs
 
@@ -97,10 +103,35 @@ def run(preds, out_dir=None, n_jobs=1, log=print):
     log(f"evaluate: {len(jobs)} groups x {len(BLOCKS)} block sizes x {N_BOOT} resamples")
     res = Parallel(n_jobs=n_jobs)(jobs)
     rows = pd.DataFrame([r for a, _ in res for r in a])
-    diffs = pd.DataFrame([r for _, b in res for r in b])
+    diffs = add_holm(pd.DataFrame([r for _, b in res for r in b]))
     rows.to_csv(out_dir / "metrics_long.csv", index=False)
     diffs.to_csv(out_dir / "paired_diffs_vs_xgb_all.csv", index=False)
     return rows, diffs
+
+
+def holm_member(model, config, variant):
+    """Member of a Holm family: a foundation-model configuration of the variant (entry 11)."""
+    if model not in FM_MODELS:
+        return False
+    return str(config).endswith("_realtime") if variant == "realtime" else not str(config).endswith("_realtime")
+
+
+def add_holm(diffs):
+    """Holm-adjusted p-values within each family (DEVIATIONS.md entry 11): the foundation
+    configurations versus the variant's reference, per horizon x period x metric and
+    separately within every secondary table (stratum, gap subset, block size). Other models
+    keep their uncorrected p_boot (p_holm NaN). n_family is the number of members present;
+    family_complete flags whether it equals the planned family size."""
+    d = diffs.copy()
+    d["holm_member"] = [holm_member(m, c, v) for m, c, v in zip(d["model"], d["config"], d["variant"])]
+    d["p_holm"], d["n_family"], d["family_complete"] = np.nan, np.nan, pd.NA
+    fam = d[d["holm_member"]]
+    for _, g in fam.groupby(HOLM_KEYS, sort=False):
+        var = g["variant"].iloc[0]
+        d.loc[g.index, "p_holm"] = M.holm(g["p_boot"].to_numpy(float))
+        d.loc[g.index, "n_family"] = len(g)
+        d.loc[g.index, "family_complete"] = len(g) == HOLM_FAMILY[var]
+    return d
 
 
 MAIN = [("pr_auc", "PR-AUC"), ("lift", "lift"), ("brier", "Brier"), ("brier_clim", "Brier clim"),
@@ -123,9 +154,47 @@ def main_table(rows, runtime=None, stratum="all", subset="all", block="1d"):
         if runtime is not None:
             rt = runtime.get(f"{mod}|{cfg}|{h}|{per}", {})
             rec["cpu_s_per_forecast"] = rt.get("cpu_s_per_forecast")
+            rec["wall_s_per_forecast"] = rt.get("wall_s_per_forecast")
+            rec["threads"] = rt.get("threads")
             rec["peak_rss_mb"] = rt.get("peak_rss_mb")
         out.append(rec)
     return pd.DataFrame(out)
+
+
+def fm_runtime(sanity_reports):
+    """Runtime records of the foundation-model units (DEVIATIONS.md entry 12), keyed like
+    results/runtime.json (model|config|horizon|period), from the end-of-batch sanity reports
+    (results/fm_batch<N>_sanity.json). The figures are per unit (all horizons and periods of
+    one model configuration run in one process), so every key of a unit gets the same record."""
+    out = {}
+    for rep in sanity_reports:
+        for name, u in rep["units"].items():
+            rt = u.get("runtime")
+            if not u.get("pass") or not rt:
+                continue
+            model, config = name.split("__")
+            hs = ["1h"] if config.endswith("_realtime") else ["1h", "24h"]
+            rec = {k: rt[k] for k in ("cpu_s_per_forecast", "wall_s_per_forecast", "peak_rss_mb", "threads",
+                                      "batch_size", "n_forecasts")}
+            for h in hs:
+                for per in TEST_PERIODS:
+                    out[f"{model}|{config}|{h}|{per}"] = rec
+    return out
+
+
+def xgb_wall(runtime):
+    """Fill wall_s_per_forecast for step-15 records (wall_s_total / n_forecasts) and the thread
+    count for XGBoost (xgbmodel.NTHREAD); baseline records keep threads unset."""
+    from .xgbmodel import NTHREAD
+    out = {}
+    for k, r in runtime.items():
+        r = dict(r)
+        if r.get("wall_s_per_forecast") is None and r.get("wall_s_total") is not None and r.get("n_forecasts"):
+            r["wall_s_per_forecast"] = r["wall_s_total"] / r["n_forecasts"]
+        if k.startswith("xgb_"):
+            r.setdefault("threads", NTHREAD)
+        out[k] = r
+    return out
 
 
 def to_markdown(t):
