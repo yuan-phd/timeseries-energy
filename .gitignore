@@ -37,3 +37,7 @@ logs/
 
 # Local working log (public deviations go to DEVIATIONS.md)
 LOG.md
+
+# Step 15 outputs (local only)
+results/
+models/

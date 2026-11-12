@@ -61,3 +61,10 @@ SMARD_CHUNKS = [
 ]
 
 QUANTILES = [0.01] + [round(0.05 * i, 2) for i in range(1, 20)] + [0.99]
+
+# Step 15 outputs (all git-ignored except CONFIGS)
+RESULTS = ROOT / "results"
+PREDICTIONS = ROOT / "predictions"
+MODELS = ROOT / "models"
+CACHE = ROOT / "cache"
+CONFIGS = ROOT / "configs"
