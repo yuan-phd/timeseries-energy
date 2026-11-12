@@ -35,12 +35,13 @@ CALLS = C.CONFIGS / "fm_calls.json"
 PRED_DIR = C.PREDICTIONS / "fm"
 XGB_FILE = C.PREDICTIONS / "step15_predictions.parquet"
 BATCHES = {
-    1: [("timesfm25", "none", "standard"), ("timestral28m", "none", "standard"),
-        ("timestral28m", "known_future", "standard"), ("chronos2", "none", "standard"),
-        ("chronos2", "past_only", "standard"), ("chronos2", "known_future", "standard"),
-        ("timestral209m", "none", "standard"),
-        ("timesfm25", "none", "realtime"), ("timestral28m", "none", "realtime"),
-        ("chronos2", "none", "realtime"), ("timestral209m", "none", "realtime")],
+    # cheapest first, by the step-16a timing (results/fm_timing.json)
+    1: [("timestral28m", "none", "realtime"), ("timesfm25", "none", "realtime"),
+        ("timesfm25", "none", "standard"), ("chronos2", "none", "realtime"),
+        ("timestral28m", "none", "standard"), ("chronos2", "none", "standard"),
+        ("timestral209m", "none", "realtime"), ("timestral209m", "none", "standard"),
+        ("chronos2", "past_only", "standard"), ("timestral28m", "known_future", "standard"),
+        ("chronos2", "known_future", "standard")],
     2: [("timestral209m", "past_only", "standard"), ("timestral209m", "known_future", "standard")],
 }
 CHECK_T0 = pd.Timestamp("2023-01-02", tz="UTC")   # check/timing origins: both targets (T+1h, T+24h)
@@ -413,6 +414,8 @@ def run_batch(batch, mode="test", out_dir=None):
 # ---------------------------------------------------------------- timing
 
 def timing(out_dir):
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     df = data()
     res = {}
     n_test = {}
