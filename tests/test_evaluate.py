@@ -177,3 +177,26 @@ def test_realtime_reference_on_step15(monkeypatch):
     d = pd.DataFrame(diffs)
     assert len(d) and set(d["minus"]) == {"xgb_tuned/all_realtime"} and set(d["model"]) == {"timesfm25"}
     assert d["p_boot"].between(0, 1).all()
+
+
+def test_final_eval_failed_units_only_pass_gate_when_allowed(tmp_path, monkeypatch):
+    for b in (1, 2):
+        (tmp_path / f"fm_batch{b}_sanity.json").write_text(json.dumps({"units": {"a__none": {"pass": b == 1}}}))
+    reached = []
+    monkeypatch.setattr(F, "load_all", lambda reps: reached.append(1) or (_ for _ in ()).throw(RuntimeError("stop")))
+    with pytest.raises(SystemExit):
+        F.run(results=tmp_path, log=lambda m: None)
+    with pytest.raises(RuntimeError):
+        F.run(results=tmp_path, log=lambda m: None, require_complete=False)
+    assert reached == [1]
+    (tmp_path / "fm_batch2_abort.json").write_text("{}")
+    with pytest.raises(SystemExit):
+        F.run(results=tmp_path, log=lambda m: None, require_complete=False)
+
+
+def test_step15_reproduction_compare():
+    old = pd.DataFrame({"k": [1, 2], "estimate": [0.5, np.nan]})
+    assert F._compare(old.copy(), old, ["estimate"], ["k"])["pass"]
+    new = old.assign(estimate=[0.5 + 1e-9, np.nan])
+    assert not F._compare(new, old, ["estimate"], ["k"])["pass"]
+    assert not F._compare(old.iloc[:1], old, ["estimate"], ["k"])["pass"]
