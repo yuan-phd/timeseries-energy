@@ -283,6 +283,29 @@ def unit_origins(df, mode, variant, plan):
     return T, keep
 
 
+def window_fallback(df, Tc, L, steps, need, variant, bs):
+    """Calls for one plan entry: [(origins, L, steps, batch size), ...]. Origins whose L-step
+    window runs past the end of the data grid (only possible with a one-call plan, L > the
+    horizon's own h + 5) get a separate call per needed horizon with that horizon's own
+    prediction length, one origin per call (DEVIATIONS.md entry 13). Raises InputError if
+    even that window does not fit."""
+    pa = df.index.get_indexer(Tc) - VARIANTS[variant]
+    fits = pa + L < len(df)
+    out = [(Tc[fits], L, steps, bs)]
+    if fits.all():
+        return out
+    over = Tc[~fits]
+    for h in steps:
+        Th = pd.DatetimeIndex([t for t in over if t in need[h]])
+        if len(Th) == 0:
+            continue
+        Lh = FI.pred_len(h, variant)
+        if Lh >= L or ((df.index.get_indexer(Th) - VARIANTS[variant]) + Lh >= len(df)).any():
+            raise InputError(f"{h} window past the grid end at {Th[0]} even with prediction length {Lh}")
+        out.append((Th, Lh, {h: FI.target_step(h, variant)}, 1))
+    return out
+
+
 def run_unit(model, config, variant, mode, out_dir):
     from . import fm_models as FM
     df = data()
@@ -305,31 +328,37 @@ def run_unit(model, config, variant, mode, out_dir):
     for k in todo:
         Tk = T[k * chunk:(k + 1) * chunk]
         rows, cpu, wall = [], 0.0, 0.0
+        n_fallback = 0
         for L, steps in plan:
             need = {h: set(keep[h]["origin"]) for h in steps}
             Tc = pd.DatetimeIndex([t for t in Tk if any(t in need[h] for h in steps)])
             if len(Tc) == 0:
                 continue
-            c0, w0 = time.process_time(), time.time()
-            Qw = predict_window(m, df, Tc, L, config, variant, bs)
-            cpu += time.process_time() - c0
-            wall += time.time() - w0
-            if not np.isfinite(Qw).all():
-                bad = [str(t) for t in Tc[~np.isfinite(Qw).all(axis=(1, 2))]]
-                log.error(f"unit {name}: non-finite forecast at {bad[:5]}; unit stopped")
-                sys.exit(3)
-            for h, s in steps.items():
-                sel = np.array([t in need[h] for t in Tc])
-                d = pd.DataFrame(Qw[sel, s], columns=M.QCOLS)
-                d.insert(0, "horizon", h)
-                d.insert(0, "origin", Tc[sel])
-                rows.append(d)
+            calls_k = window_fallback(df, Tc, L, steps, need, variant, bs)
+            n_fallback += sum(len(g[0]) for g in calls_k[1:])
+            for Tg, Lg, stg, bsg in calls_k:
+                if len(Tg) == 0:
+                    continue
+                c0, w0 = time.process_time(), time.time()
+                Qw = predict_window(m, df, Tg, Lg, config, variant, bsg)
+                cpu += time.process_time() - c0
+                wall += time.time() - w0
+                if not np.isfinite(Qw).all():
+                    bad = [str(t) for t in Tg[~np.isfinite(Qw).all(axis=(1, 2))]]
+                    log.error(f"unit {name}: non-finite forecast at {bad[:5]}; unit stopped")
+                    sys.exit(3)
+                for h, s in stg.items():
+                    sel = np.array([t in need[h] for t in Tg])
+                    d = pd.DataFrame(Qw[sel, s], columns=M.QCOLS)
+                    d.insert(0, "horizon", h)
+                    d.insert(0, "origin", Tg[sel])
+                    rows.append(d)
         part = pd.concat(rows, ignore_index=True)
         n_fc = len(part)
         meta = {"chunk": k, "n_forecasts": n_fc, "n_origins": len(Tk), "cpu_s": cpu, "wall_s": wall,
                 "load_s": load_s, "peak_rss_mb": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20,
                 "threads": FM.SETTINGS["threads"], "batch_size": bs, "plan": [[L, st] for L, st in plan],
-                "finished": pd.Timestamp.now(tz="UTC").isoformat()}
+                "n_fallback_origins": n_fallback, "finished": pd.Timestamp.now(tz="UTC").isoformat()}
         tmp = parts / f".chunk_{k:04d}.tmp.parquet"
         part.to_parquet(tmp)
         (parts / f"chunk_{k:04d}.json").write_text(json.dumps(meta))

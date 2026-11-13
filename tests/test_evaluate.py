@@ -50,10 +50,32 @@ def test_holm_families():
     assert not d[(d["variant"] == "realtime") & ~d["config"].str.endswith("_realtime")]["holm_member"].any()
 
 
-def test_holm_incomplete_family_flagged():
-    d = E.add_holm(_diffs(np.random.default_rng(1), include_fm_std=FM_STD[:-1]))
-    g = d[d["holm_member"] & (d["variant"] == "standard")]
-    assert (g["n_family"] == 8).all() and not g["family_complete"].any()
+def test_planned_members_match_config():
+    assert set(E.HOLM_MEMBERS["standard"]) == set(FM_STD) and set(E.HOLM_MEMBERS["realtime"]) == set(FM_RT)
+
+
+def test_holm_missing_member_counts_as_p1():
+    rng = np.random.default_rng(1)
+    full = E.add_holm(_diffs(rng))
+    d = full.drop(columns=["holm_member", "p_holm", "n_family", "n_present", "family_complete"])
+    missing = ("timesfm25", "none")
+    part = E.add_holm(d[~((d["model"] == missing[0]) & (d["config"] == missing[1]))])
+    for met, g in part[part["holm_member"] & (part["variant"] == "standard")].groupby("metric"):
+        assert (g["n_family"] == 9).all() and (g["n_present"] == 8).all() and not g["family_complete"].any()
+        expect = M.holm(np.concatenate([g["p_boot"].to_numpy(), [1.0]]))[:8]
+        assert np.allclose(g["p_holm"], expect)
+        # with m = 9 the smallest p is multiplied by 9, not 8
+        i = g["p_boot"].idxmin()
+        assert np.isclose(g.loc[i, "p_holm"], min(1.0, 9 * g.loc[i, "p_boot"]))
+    # a real-time family with two members missing
+    rt = d[~d["config"].isin(["none_realtime"]) | d["model"].isin(["chronos2", "timesfm25"])]
+    g = E.add_holm(rt)
+    g = g[g["holm_member"] & (g["variant"] == "realtime")]
+    assert (g["n_family"] == 4).all() and (g["n_present"] == 2).all() and not g["family_complete"].any()
+    for _, gm in g.groupby("metric"):
+        assert np.allclose(gm["p_holm"], M.holm(np.r_[gm["p_boot"].to_numpy(), 1.0, 1.0])[:2])
+    # the complete family is flagged complete
+    assert full[full["holm_member"]]["family_complete"].all()
 
 
 def _synthetic_preds(n_days=6, seed=0):
@@ -126,6 +148,18 @@ def test_final_eval_refuses_incomplete(tmp_path):
     assert len(problems) == 2 and "aborted" in problems[0] and "x__none" in problems[1]
     with pytest.raises(SystemExit):
         F.run(results=tmp_path, log=lambda m: None)
+
+
+def test_final_eval_accepts_resolved_abort(tmp_path):
+    ok = {"units": {"timesfm25__none": {"pass": True}}}
+    for b in (1, 2):
+        (tmp_path / f"fm_batch{b}_sanity.json").write_text(json.dumps(ok))
+    (tmp_path / "fm_batch1_abort_resolved.json").write_text(json.dumps({"aborted": True}))
+    _, problems = F.sanity_reports(tmp_path)
+    assert problems == ["batch 1: fm_batch1_abort_resolved.json has no resolution note"]
+    (tmp_path / "fm_batch1_abort_resolved.json").write_text(json.dumps({"aborted": True, "resolution": "x"}))
+    _, problems = F.sanity_reports(tmp_path)
+    assert problems == []
 
 
 @pytest.mark.skipif(not (C.PREDICTIONS / "step15_predictions.parquet").exists(), reason="step-15 predictions absent")

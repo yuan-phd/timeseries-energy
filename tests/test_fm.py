@@ -54,3 +54,27 @@ def test_timesfm_levels():
     assert lv[0.5] == 50 and lv[0.15] == 15 and lv[0.85] == 90
     assert lv[0.95] == 100 + 0.5 * 20 and lv[0.99] == 100 + 0.9 * 20
     assert lv[0.05] == 10 - 0.5 * 10 and lv[0.01] == 10 - 0.9 * 10
+
+
+def test_window_fallback_past_grid_end():
+    """One-call plan (L = 101): 1 h origins whose 101-step window passes the grid end get a
+    separate 9-step call, one origin per call (DEVIATIONS.md entry 13)."""
+    import pytest
+    from tsenergy import fm_run as R
+    df = _grid()
+    n = len(df)
+    T = df.index[[2500, n - 60, n - 10]]           # fits; 1 h only, 101 window too long; same
+    need = {"1h": set(T), "24h": {T[0]}}
+    calls = R.window_fallback(df, T, 101, {"1h": 8, "24h": 100}, need, "standard", 16)
+    assert len(calls) == 2
+    assert list(calls[0][0]) == [T[0]] and calls[0][1] == 101 and calls[0][3] == 16
+    Tf, Lf, stf, bsf = calls[1]
+    assert list(Tf) == list(T[1:]) and Lf == 9 and stf == {"1h": 8} and bsf == 1
+    # the 9-step window ends exactly at the target T + 1 h
+    W = FI.window_truth(df, Tf, Lf, "standard")
+    assert (W[:, 8] == df.index.get_indexer(Tf) + 4).all()
+    # nothing to fall back to: unchanged single call
+    assert len(R.window_fallback(df, T[:1], 101, {"1h": 8, "24h": 100}, need, "standard", 16)) == 1
+    # a 24 h origin past the grid end cannot be rescued -> InputError
+    with pytest.raises(R.InputError):
+        R.window_fallback(df, T[1:2], 101, {"1h": 8, "24h": 100}, {"1h": set(), "24h": {T[1]}}, "standard", 16)

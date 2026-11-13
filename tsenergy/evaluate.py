@@ -15,9 +15,15 @@ SEED = 0
 BLOCKS = {"1d": 1, "7d": 7}
 REFERENCE = ("xgb_tuned", "all")  # paired differences are taken against this model ...
 REFERENCES = {"standard": REFERENCE, "realtime": ("xgb_tuned", "all_realtime")}  # ... per variant (plan 8.1)
-FM_MODELS = ("timestral209m", "timestral28m", "chronos2", "timesfm25")
-# Holm families (DEVIATIONS.md entry 11): foundation configurations vs the variant's reference
-HOLM_FAMILY = {"standard": 9, "realtime": 4}
+_FM = json.loads((C.CONFIGS / "fm_models.json").read_text())["models"]
+FM_MODELS = tuple(_FM)
+# Holm families (DEVIATIONS.md entry 11): foundation configurations vs the variant's reference.
+# Planned members: every configuration in configs/fm_models.json (standard) and the none
+# configuration of every model (real-time sensitivity, plan 8.1).
+HOLM_MEMBERS = {"standard": [(m, c) for m, v in _FM.items() for c in v["configs"]],
+                "realtime": [(m, "none_realtime") for m in _FM]}
+HOLM_FAMILY = {k: len(v) for k, v in HOLM_MEMBERS.items()}
+assert HOLM_FAMILY == {"standard": 9, "realtime": 4}, HOLM_FAMILY
 HOLM_KEYS = ["horizon", "variant", "period", "stratum", "subset", "block", "metric"]
 TEST_PERIODS = ["test_a", "test_b"]
 
@@ -110,27 +116,31 @@ def run(preds, out_dir=None, n_jobs=1, log=print):
 
 
 def holm_member(model, config, variant):
-    """Member of a Holm family: a foundation-model configuration of the variant (entry 11)."""
-    if model not in FM_MODELS:
-        return False
-    return str(config).endswith("_realtime") if variant == "realtime" else not str(config).endswith("_realtime")
+    """Member of a Holm family: a planned foundation configuration of the variant (entry 11)."""
+    return (model, config) in HOLM_MEMBERS[variant]
 
 
 def add_holm(diffs):
-    """Holm-adjusted p-values within each family (DEVIATIONS.md entry 11): the foundation
-    configurations versus the variant's reference, per horizon x period x metric and
-    separately within every secondary table (stratum, gap subset, block size). Other models
-    keep their uncorrected p_boot (p_holm NaN). n_family is the number of members present;
-    family_complete flags whether it equals the planned family size."""
+    """Holm-adjusted p-values within each family (DEVIATIONS.md entry 11): the planned
+    foundation configurations versus the variant's reference, per horizon x period x metric
+    and separately within every secondary table (stratum, gap subset, block size). The family
+    size is always the planned one (9 standard, 4 real-time): a planned member without a result
+    enters the correction with p = 1 and the family is flagged incomplete. Other models keep
+    their uncorrected p_boot (p_holm NaN). n_present = members with a result."""
     d = diffs.copy()
     d["holm_member"] = [holm_member(m, c, v) for m, c, v in zip(d["model"], d["config"], d["variant"])]
-    d["p_holm"], d["n_family"], d["family_complete"] = np.nan, np.nan, pd.NA
+    d["p_holm"], d["n_family"], d["n_present"], d["family_complete"] = np.nan, np.nan, np.nan, pd.NA
     fam = d[d["holm_member"]]
     for _, g in fam.groupby(HOLM_KEYS, sort=False):
         var = g["variant"].iloc[0]
-        d.loc[g.index, "p_holm"] = M.holm(g["p_boot"].to_numpy(float))
-        d.loc[g.index, "n_family"] = len(g)
-        d.loc[g.index, "family_complete"] = len(g) == HOLM_FAMILY[var]
+        present = list(zip(g["model"], g["config"]))
+        assert len(set(present)) == len(present), "duplicate family member"
+        n_missing = HOLM_FAMILY[var] - len(present)
+        p = np.concatenate([g["p_boot"].to_numpy(float), np.ones(n_missing)])
+        d.loc[g.index, "p_holm"] = M.holm(p)[:len(g)]
+        d.loc[g.index, "n_family"] = HOLM_FAMILY[var]
+        d.loc[g.index, "n_present"] = len(g)
+        d.loc[g.index, "family_complete"] = n_missing == 0
     return d
 
 

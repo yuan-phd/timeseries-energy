@@ -25,8 +25,13 @@ def sanity_reports(results=None):
     results = results or C.RESULTS
     reps, problems = [], []
     for b in BATCHES:
+        # an unresolved abort blocks the evaluation; once resolved, the record is renamed to
+        # fm_batch<N>_abort_resolved.json (with a note) and accepted
         if (results / f"fm_batch{b}_abort.json").exists():
             problems.append(f"batch {b} was aborted ({results / f'fm_batch{b}_abort.json'})")
+        res = results / f"fm_batch{b}_abort_resolved.json"
+        if res.exists() and not json.loads(res.read_text()).get("resolution"):
+            problems.append(f"batch {b}: {res.name} has no resolution note")
         f = results / f"fm_batch{b}_sanity.json"
         if not f.exists():
             problems.append(f"batch {b}: no sanity report")
@@ -59,7 +64,8 @@ def holm_markdown(diffs, block="1d", stratum="all", subset="all"):
         lines.append("| model | config | metric | difference [95% CI] | p (bootstrap) | p (Holm) | family |")
         lines.append("|---|---|---|---|---|---|---|")
         for _, r in g.sort_values(["metric", "model", "config"]).iterrows():
-            fam = f"{int(r.n_family)}" + ("" if r.family_complete else " (incomplete)")
+            fam = f"{int(r.n_family)}" + ("" if r.family_complete else f" (incomplete: {int(r.n_present)} present, "
+                                                                      "missing members p = 1)")
             lines.append(f"| {r.model} | {r.config} | {r.metric} | {r.estimate:.4g} [{r.ci_lo:.4g}, {r.ci_hi:.4g}] "
                          f"| {r.p_boot:.4f} | {r.p_holm:.4f} | {fam} |")
     return "\n".join(lines) + "\n"
