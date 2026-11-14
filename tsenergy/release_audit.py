@@ -7,7 +7,8 @@ Every column of every CSV and parquet file, every key of every JSON file and eve
 every Markdown table must map to a known provenance: identifiers and statistics computed from
 the predictions, model outputs, measured runtimes, or the target series. The predictions'
 observed target (y) must equal the dataset's aFRR price (ENTSO-E 17.1.f) at the target interval,
-and no value may name a source outside the allowed list. Writes results/final/COLUMN_AUDIT.md;
+and no value may name a source outside the allowed list. Also audits data_evidence/ (only SMARD 123/3791/125 snapshot files
+with SMARD chart-data keys allowed). Writes results/final/COLUMN_AUDIT.md;
 exits non-zero on any unknown column or forbidden term."""
 import json
 import re
@@ -18,6 +19,8 @@ import pandas as pd
 from . import config as C
 
 FINAL = C.RESULTS / "final"
+EVIDENCE = C.ROOT / "data_evidence"
+EVIDENCE_NAME = re.compile(r"^smard_(123|3791|125)_\d{8}T\d{4}\.json$")
 TARGET = "ENTSO-E 17.1.f (aFRR up activated price, CH), gap-filled"
 INPUTS = ("model output from inputs of ANALYSIS_PLAN.md section 1: ENTSO-E 17.1.f, 12.1.g, 6.1.b; "
           "SMARD 123, 3791, 125, 4067, 1225, 4068, 411; calendar (holidays package)")
@@ -29,6 +32,7 @@ PRICE = "statistic of the target series, " + TARGET
 RULES = [  # (regex on column name, provenance); first match wins
     (r"^(origin|target_start|horizon|period|variant|subset|block|model|config|minus|metric|month|"
      r"position|analysis|family|n_family|n_present|family_complete|holm_member|start|end_exclusive|key)$", ID),
+    (r"^(meta_data|version|created|series)$", "SMARD chart-data snapshot (Bundesnetzagentur | SMARD.de, series 123, 3791, 125)"),
     (r"^y$", TARGET),
     (r"^label$", "spike label from " + TARGET),
     (r"^gap$", "gap flag of " + TARGET),
@@ -76,12 +80,14 @@ def md_headers(text):
     return
 
 
-def audit():
+def audit(root=FINAL):
     files, unknown, forbidden = [], [], []
-    for f in sorted(FINAL.rglob("*")):
+    for f in sorted(root.rglob("*")):
         if not f.is_file() or f.name in ("COLUMN_AUDIT.md", "README.md"):  # documentation, states the rules
             continue
-        rel = str(f.relative_to(FINAL))
+        rel = str(f.relative_to(root))
+        if root == EVIDENCE and not EVIDENCE_NAME.match(f.name):
+            unknown.append((rel, "file not a SMARD 123/3791/125 snapshot"))
         size = f.stat().st_size
         if f.suffix == ".csv":
             d = pd.read_csv(f)
@@ -136,6 +142,7 @@ def check_target():
 
 
 def main():
+    ev_files, ev_unknown, ev_forbidden = audit(EVIDENCE) if EVIDENCE.exists() else ([], [], [])
     files, unknown, forbidden = audit()
     tgt = check_target()
     lines = ["# Column audit of the released files", "",
@@ -157,7 +164,9 @@ def main():
     lines += ["", f"Unknown columns: {len(unknown)}. Forbidden terms: {len(forbidden)}.", ""]
     (FINAL / "COLUMN_AUDIT.md").write_text("\n".join(lines))
     print(f"{len(files)} files; unknown {unknown}; forbidden {forbidden}; {tgt}")
-    if unknown or forbidden:
+    print(f"data_evidence: {len(ev_files)} files; keys {sorted({c for _, _, cs in ev_files for c in cs})}; "
+          f"unknown {ev_unknown}; forbidden {ev_forbidden}")
+    if unknown or forbidden or ev_unknown or ev_forbidden:
         sys.exit(1)
 
 
