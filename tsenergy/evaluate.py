@@ -61,7 +61,10 @@ def _align(G):
     return models, ref["y"].to_numpy(float), ref["label"].to_numpy(int), ref["target_start"]
 
 
-def _eval_group(key, G, period_start):
+def _eval_group(key, G, period_start, refs=None, pairs=()):
+    """refs: references for the paired differences (default: the variant's reference,
+    REFERENCES); pairs: extra (model, minus) contrasts, e.g. within-family covariate
+    contrasts. Both use the same bootstrap resamples."""
     models, y, label, target = _align(G)
     clim_cfg = "realtime_reference" if key["variant"] == "realtime" else "-"
     p_ref = models[("climatology", clim_cfg)][0]
@@ -84,20 +87,19 @@ def _eval_group(key, G, period_start):
                 rows.append({**key, "block": bname, "model": k[0], "config": k[1], "metric": met,
                              "estimate": est, "ci_lo": lo, "ci_hi": hi, "n": point[k]["n"],
                              "n_spikes": point[k]["n_spikes"], "base_rate": point[k]["base_rate"]})
-        ref = REFERENCES[key["variant"]]
-        if ref in boot:
-            for k in eval_models:
-                if k == ref:
+        todo = [(k, ref) for ref in (refs or [REFERENCES[key["variant"]]]) if ref in boot
+                for k in eval_models if k != ref]
+        todo += [(k, ref) for k, ref in pairs if k in boot and ref in boot]
+        for k, ref in todo:
+            for met in boot[k].columns:
+                if met in ("n", "n_spikes", "base_rate", "brier_clim"):
                     continue
-                for met in boot[k].columns:
-                    if met in ("n", "n_spikes", "base_rate", "brier_clim"):
-                        continue
-                    d = boot[k][met] - boot[ref][met]
-                    lo, hi = M.percentile_ci(d)
-                    diffs.append({**key, "block": bname, "model": k[0], "config": k[1],
-                                  "minus": "/".join(ref), "metric": met,
-                                  "estimate": point[k][met] - point[ref][met],
-                                  "ci_lo": lo, "ci_hi": hi, "p_boot": M.bootstrap_p(d)})
+                d = boot[k][met] - boot[ref][met]
+                lo, hi = M.percentile_ci(d)
+                diffs.append({**key, "block": bname, "model": k[0], "config": k[1],
+                              "minus": "/".join(ref), "metric": met,
+                              "estimate": point[k][met] - point[ref][met],
+                              "ci_lo": lo, "ci_hi": hi, "p_boot": M.bootstrap_p(d)})
     return rows, diffs
 
 
