@@ -1,9 +1,12 @@
-"""Build every table and figure of the paper from results/final/ (aggregated metrics only).
+"""Build every table and figure of the paper from the result files (aggregated metrics only).
 
-    python paper/make_figures.py
+    python paper/make_figures.py [--final results/final]
 
 Outputs: paper/generated/*.tex (tables) and paper/figures/*.pdf (figures).
-Reads only results/final/ (steps 15 to 18); no predictions, no data files."""
+Reads only the result directory (default results/final/, steps 15 to 20; python -m
+tsenergy.rebuild passes results/rebuild/, recomputed from the released predictions) and
+MODELS.md; no data files."""
+import argparse
 from pathlib import Path
 
 import matplotlib
@@ -13,7 +16,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-FINAL = ROOT / "results" / "final"
+_ap = argparse.ArgumentParser()
+_ap.add_argument("--final", default=str(ROOT / "results" / "final"))
+FINAL = Path(_ap.parse_args().final)
 GEN = ROOT / "paper" / "generated"
 FIG = ROOT / "paper" / "figures"
 GEN.mkdir(parents=True, exist_ok=True)
@@ -30,6 +35,7 @@ DID = pd.read_csv(FINAL / "step17" / "a6_did_exploratory.csv")
 PS = pd.read_csv(FINAL / "step17" / "a5_price_stats.csv")
 THR = pd.read_csv(FINAL / "step17" / "a5_threshold_points.csv")
 CON_O = pd.read_csv(FINAL / "step18" / "contrasts_overall_1d_7d.csv")
+PS_TR = pd.read_csv(FINAL / "step20" / "train_price_stats.csv")
 
 NAME = {"timestral209m": "Timestral-209M", "timestral28m": "Timestral-28M", "chronos2": "Chronos-2",
         "timesfm25": "TimesFM 2.5", "xgb_tuned": "XGBoost tuned", "xgb_default": "XGBoost default",
@@ -164,12 +170,18 @@ CMET = [("crps", "CRPS", "{:+.2f}"), ("brier", "Brier", "{:+.4f}"), ("pr_auc", "
 
 
 def cmark(p1, p7):
+    """Raw-p markers in a fixed-width slot so that they never touch the next column."""
     s = ""
     if p1 < ALPHA:
         s += "*"
     if p7 < ALPHA:
         s += "\\dag"
-    return f"$^{{{s}}}$" if s else ""
+    return f"\\makebox[1.1em][l]{{$^{{{s}}}$}}"
+
+
+def num(x):
+    """Signed number in math mode (proper minus sign)."""
+    return f"${x}$"
 
 
 def table_contrasts():
@@ -182,7 +194,7 @@ def table_contrasts():
             for h, p in CELLS:
                 r = CON_O[(CON_O.horizon == h) & (CON_O.period == p) & (CON_O.model == m) & (CON_O.config == c)
                           & (CON_O.metric == met)].iloc[0]
-                vals.append(f.format(r.estimate_1d) + cmark(r.p_boot_1d, r.p_boot_7d))
+                vals.append(num(f.format(r.estimate_1d)) + cmark(r.p_boot_1d, r.p_boot_7d))
             first = [NAME[m], CFG[c] + " $-$ none"] if i == 0 else ["", ""]
             lines.append(" & ".join(first + [ml] + vals) + " \\\\")
         lines.append("\\addlinespace[2pt]")
@@ -197,7 +209,7 @@ def table_contrasts():
                     g = CON_S[(CON_S.period == p) & (CON_S.stratum == s) & (CON_S.model == m)
                               & (CON_S.config == "known_future") & (CON_S.metric == met)]
                     r1, r7 = g[g.block == "1d"].iloc[0], g[g.block == "7d"].iloc[0]
-                    vals.append(f.format(r1.estimate) + cmark(r1.p_boot, r7.p_boot))
+                    vals.append(num(f.format(r1.estimate)) + cmark(r1.p_boot, r7.p_boot))
             first = [NAME[m], ""] if i == 0 else ["", ""]
             lines.append(" & ".join(first + [ml] + vals) + " \\\\")
         lines.append("\\addlinespace[2pt]")
@@ -398,7 +410,6 @@ def table_contrasts_full():
     mets = CMET + [("prec_top5", "P@5\\%", "{:+.3f}"), ("prec_top10", "P@10\\%", "{:+.3f}")]
     for h, p in CELLS:
         lines = ["\\begin{tabular}{ll rlr lr}", "\\toprule",
-                 f"\\multicolumn{{7}}{{l}}{{\\textit{{{CELL_LBL[(h, p)]}, all origins}}}} \\\\",
                  "Contrast & Metric & Diff. & 1-day 95\\% CI & $p$ & 7-day 95\\% CI & $p$ \\\\", "\\midrule"]
         for m, c in CONTR:
             for i, (met, ml, f) in enumerate(mets):
@@ -410,8 +421,13 @@ def table_contrasts_full():
                              f"{r.p_boot_1d:.3f} & [{f0.format(r.ci_lo_7d)}, {f0.format(r.ci_hi_7d)}] & {r.p_boot_7d:.3f} \\\\")
             lines.append("\\addlinespace[2pt]")
         lines += ["\\bottomrule", "\\end{tabular}"]
-        out.append("\\begin{adjustbox}{max width=\\textwidth}\n" + "\n".join(lines) + "\n\\end{adjustbox}")
-    write("tab_app_contrasts_full.tex", "\n\n\\medskip\n\n".join(out) + "\n")
+        cap = (f"Within-family covariate contrasts with intervals, {CELL_LBL[(h, p)].replace(' h', '\\,h')}, all origins "
+               "(configuration minus \\cfg{none}; post hoc, deviation entry 16). Raw bootstrap $p$, no multiplicity "
+               "correction; CRPS in \\EUR.")
+        out.append("\\begin{table}[H]\n\\centering\\small\\renewcommand{\\arraystretch}{0.92}\n\\caption{" + cap + "}\n\\label{tab:contrfull_" + h + "_" + p
+                   + "}\n\\begin{adjustbox}{max width=\\textwidth}\n" + "\n".join(lines)
+                   + "\n\\end{adjustbox}\n\\end{table}")
+    write("tab_app_contrasts_full.tex", "\n\n".join(out) + "\n")
 
 
 def table_did():
@@ -480,6 +496,37 @@ def table_prices():
     write("tab_app_prices.tex", "\n".join(lines) + "\n")
 
 
+def table_train_prices():
+    lines = ["\\begin{tabular}{l rrrrrrrr}", "\\toprule",
+             "Month (UTC) & Mean & SD & Median & P99 & Spikes & Rate & P90 thr.\\ (median) & Gap share \\\\", "\\midrule"]
+    for _, r in PS_TR.iterrows():
+        mon = ("Training" + (" (gaps excl.)" if r.subset == "nogap" else "")) if r.month == "all" else r.month
+        lines.append(f"{mon} & {r['mean']:.1f} & {r.sd:.1f} & {r['median']:.1f} & {r.p99:.1f} & {int(r.n_spikes):,} & "
+                     f"{r.spike_rate:.3f} & {r.thr_median:.1f} & {r.gap_share:.3f} \\\\")
+        if r.month == "all" and r.subset == "nogap":
+            lines.append("\\midrule")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_app_prices_train.tex", "\n".join(lines) + "\n")
+
+
+def table_models():
+    """Pinned revisions from MODELS.md, checked against configs/fm_models.json."""
+    import json
+    cfg = json.loads((ROOT / "configs" / "fm_models.json").read_text())["models"]
+    rev = {v["repo"]: v["revision"] for v in cfg.values()}
+    md = (ROOT / "MODELS.md").read_text().split("## Foundation models")[1].split("\n## ")[0]
+    rows = [r.strip().strip("|").split("|") for r in md.splitlines() if r.startswith("| ") and "`" in r]
+    lines = ["\\begin{tabular}{lll}", "\\toprule", "Model & Hugging Face repository & Revision (commit) \\\\", "\\midrule"]
+    for r in rows:
+        name, repo, commit = (x.strip() for x in r[:3])
+        commit = commit.strip("`")
+        assert rev[repo] == commit, (repo, commit)
+        lines.append(f"{name.replace(' 200M', '~200M')} & \\texttt{{{repo}}} & \\texttt{{{commit}}} \\\\")
+    assert len(rows) == len(cfg)
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_app_models.tex", "\n".join(lines) + "\n")
+
+
 if __name__ == "__main__":
     table_main("1h")
     table_main("24h")
@@ -497,4 +544,6 @@ if __name__ == "__main__":
     table_timesfm()
     table_precision()
     table_prices()
+    table_train_prices()
+    table_models()
     print("written:", sorted(p.name for p in GEN.iterdir()), sorted(p.name for p in FIG.iterdir()))

@@ -1,6 +1,6 @@
 # Data
 
-The dataset is rebuilt from the original sources by one command. No data file is part of this repository.
+The dataset is rebuilt from the original sources by one command. The dataset itself is not part of this repository; the saved test-period predictions and the aggregated results derived from it are released under `results/final/` (see `results/final/README.md`).
 
 ```bash
 conda env create -f environment.yml        # once
@@ -210,3 +210,7 @@ Both sources are CC BY 4.0. Details, verdicts and the attribution texts are in C
 
 - ENTSO-E Transparency Platform, https://transparency.entsoe.eu/, CC BY 4.0. Changes: UTC 15-minute grid, hourly values repeated, aFRR gaps set to 0 and flagged, net flows, publication-time masking.
 - Bundesnetzagentur | SMARD.de, https://www.smard.de/, CC BY 4.0. Changes: local time to UTC, MWh per quarter-hour to MW, forecast error, publication-time masking.
+
+## Observation of SMARD publication (one day)
+
+On 2026-11-11 the author observed on SMARD that the DE-LU day-ahead wind and solar forecast for the next day appeared between 18:09 and 18:30 local time and was unchanged at 20:15. This is a single observation, not a systematic check. Whether intraday updates later overwrite the stored day-ahead values was not systematically verified; the analysis assumes that the first-published version is stored.

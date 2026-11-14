@@ -35,7 +35,6 @@ CONTRASTS = [("timestral209m", "known_future"), ("timestral209m", "past_only"),
              ("chronos2", "known_future"), ("chronos2", "past_only"), ("timestral28m", "known_future")]
 DID_MODELS = ["timestral209m", "timestral28m", "chronos2"]
 DID_METRICS = [("pr_auc", "PR-AUC"), ("crps", "CRPS")]
-OUT = C.RESULTS / "final" / "step17"
 
 
 # ---------------------------------------------------------------- A2, A3: new paired differences
@@ -125,14 +124,14 @@ def did(preds, n_jobs=1):
 
 # ---------------------------------------------------------------- A5: price statistics
 
-def price_stats(df):
+def price_stats(df, periods=None):
     price = df["afrr_up_price"]
     thr = threshold_series(price)
     gap = df["afrr_up_gap"].astype(int)
     spike = (price > thr).astype(int)
     month_utc = df.index.tz_convert("UTC").strftime("%Y-%m")
     rows, thr_rows = [], []
-    for per in E.TEST_PERIODS:
+    for per in periods or E.TEST_PERIODS:
         a, b = C.PERIODS[per]
         m = (df.index >= a) & (df.index < b)
         assert thr[m].notna().all()
@@ -206,9 +205,14 @@ def side_md(side, title_keys=("horizon", "period", "stratum", "metric")):
     return "\n".join(lines) + "\n"
 
 
-def run(n_jobs=1, log=print):
-    OUT.mkdir(parents=True, exist_ok=True)
-    final = C.RESULTS / "final"
+def run(n_jobs=1, log=print, final=None, preds=None, dataset=None):
+    """final: directory of the joint evaluation (default results/final); preds: the saved
+    predictions (default: loaded through the evaluation gate). A5 needs the dataset; without it
+    (rebuild from released predictions) A5 is skipped and its released files are kept."""
+    final = final or C.RESULTS / "final"
+    out = final / "step17"
+    out.mkdir(parents=True, exist_ok=True)
+    dataset = dataset or C.DATASET
     old = pd.read_csv(final / "paired_diffs_vs_xgb_all.csv")
     rows = pd.read_csv(final / "metrics_long.csv")
     checks = {}
@@ -216,32 +220,33 @@ def run(n_jobs=1, log=print):
     # A1: from step 16b (entry 11 families, 1-day and 7-day blocks)
     a1 = holm_side_by_side(old)
     a1_rt = holm_side_by_side(old, variant="realtime")
-    a1.to_csv(OUT / "a1_holm_1d_7d.csv", index=False)
-    a1_rt.to_csv(OUT / "a1_holm_1d_7d_realtime.csv", index=False)
+    a1.to_csv(out / "a1_holm_1d_7d.csv", index=False)
+    a1_rt.to_csv(out / "a1_holm_1d_7d_realtime.csv", index=False)
     a1c = pd.concat([holm_counts(a1).assign(family="standard (9)"), holm_counts(a1_rt).assign(family="realtime (4)")])
-    a1c.to_csv(OUT / "a1_holm_counts.csv", index=False)
-    (OUT / "a1_holm_1d_7d.md").write_text(side_md(a1) + "\n### real-time family\n" + side_md(a1_rt))
+    a1c.to_csv(out / "a1_holm_counts.csv", index=False)
+    (out / "a1_holm_1d_7d.md").write_text(side_md(a1) + "\n### real-time family\n" + side_md(a1_rt))
 
     # A2: strata Holm from step 16b
     a2 = pd.concat([holm_side_by_side(old, stratum=s) for s in ("published", "not_published")])
-    a2.to_csv(OUT / "a2_strata_holm_1d_7d.csv", index=False)
-    holm_counts(a2).to_csv(OUT / "a2_strata_holm_counts.csv", index=False)
-    (OUT / "a2_strata_holm_1d_7d.md").write_text(side_md(a2))
+    a2.to_csv(out / "a2_strata_holm_1d_7d.csv", index=False)
+    holm_counts(a2).to_csv(out / "a2_strata_holm_counts.csv", index=False)
+    (out / "a2_strata_holm_1d_7d.md").write_text(side_md(a2))
 
     # new paired differences (A2 contrasts, A3)
-    reps, problems = F.sanity_reports()
-    if problems:
-        sys.exit(f"step17: evaluation gate not passed: {problems}")
-    preds = F.load_all(reps)
+    if preds is None:
+        reps, problems = F.sanity_reports()
+        if problems:
+            sys.exit(f"step17: evaluation gate not passed: {problems}")
+        preds = F.load_all(reps)
     log(f"step17: {preds.groupby(['model', 'config']).ngroups} model configurations, {len(preds)} rows")
     new = paired_new(preds, n_jobs=n_jobs, log=log)
     checks["tuned_reproduction"] = check_tuned(new["vs_tuned"], old)
     log(f"step17: tuned-reference reproduction pass={checks['tuned_reproduction']['pass']}")
     for k, v in new.items():
-        v.to_csv(OUT / f"paired_{k}.csv", index=False)
+        v.to_csv(out / f"paired_{k}.csv", index=False)
     con = new["contrasts"]
     con = con[con["stratum"].isin(["published", "not_published"]) & con["metric"].isin([m for m, _ in METRICS3])]
-    con.to_csv(OUT / "a2_contrasts_24h_strata.csv", index=False)
+    con.to_csv(out / "a2_contrasts_24h_strata.csv", index=False)
 
     # A3
     vd = new["vs_default"]
@@ -250,29 +255,32 @@ def run(n_jobs=1, log=print):
     a3 = holm_side_by_side(vd)
     a3s = pd.concat([holm_side_by_side(vd, stratum=s) for s in ("published", "not_published")])
     a3_all = pd.concat([a3, a3s])
-    a3_all.to_csv(OUT / "a3_vs_default_holm_1d_7d.csv", index=False)
-    holm_counts(a3_all).to_csv(OUT / "a3_vs_default_holm_counts.csv", index=False)
+    a3_all.to_csv(out / "a3_vs_default_holm_1d_7d.csv", index=False)
+    holm_counts(a3_all).to_csv(out / "a3_vs_default_holm_counts.csv", index=False)
     sb = sig_both(new["vs_tuned"], vd)
     sb = sb[sb["metric"].isin([m for m, _ in METRICS3])]
-    sb.to_csv(OUT / "a3_significance_tuned_default_both.csv", index=False)
+    sb.to_csv(out / "a3_significance_tuned_default_both.csv", index=False)
 
     # A4: consolidated tables (step 16b metrics, 1-day blocks; all models incl. baselines)
     a4 = rows[(rows["subset"] == "all") & rows["metric"].isin(["crps", "brier", "pr_auc", "prec_top5", "prec_top10"])]
-    a4.to_csv(OUT / "a4_consolidated_long.csv", index=False)
+    a4.to_csv(out / "a4_consolidated_long.csv", index=False)
 
     # A5
-    df = pd.read_parquet(C.DATASET, columns=["afrr_up_price", "afrr_up_gap"])
-    ps, thr = price_stats(df)
-    ps.to_csv(OUT / "a5_price_stats.csv", index=False)
-    thr.to_csv(OUT / "a5_threshold_points.csv", index=False)
+    if dataset.exists():
+        df = pd.read_parquet(dataset, columns=["afrr_up_price", "afrr_up_gap"])
+        ps, thr = price_stats(df)
+        ps.to_csv(out / "a5_price_stats.csv", index=False)
+        thr.to_csv(out / "a5_threshold_points.csv", index=False)
+    else:
+        log(f"step17: A5 skipped (no dataset at {dataset}); price statistics need the target series")
 
     # A6 (exploratory)
     dd = did(preds, n_jobs=n_jobs)
-    dd.to_csv(OUT / "a6_did_exploratory.csv", index=False)
+    dd.to_csv(out / "a6_did_exploratory.csv", index=False)
 
-    (OUT / "checks.json").write_text(json.dumps(checks, indent=1))
+    (out / "checks.json").write_text(json.dumps(checks, indent=1))
     ok = checks["tuned_reproduction"]["pass"] and checks["a3_families_complete"]
-    log(f"step17: written to {OUT}; checks pass={ok}")
+    log(f"step17: written to {out}; checks pass={ok}")
     assert ok, checks
     return checks
 

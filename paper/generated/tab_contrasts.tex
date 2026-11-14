@@ -3,41 +3,41 @@
 \multicolumn{7}{l}{\textit{(a) All origins}} \\
 Model & Contrast & Metric & 1 h 2025 & 1 h 2026 & 24 h 2025 & 24 h 2026 \\
 \midrule
-Timestral-209M & past\_only $-$ none & CRPS & -0.29$^{*\dag}$ & -0.40$^{*\dag}$ & -0.27$^{*\dag}$ & -0.43$^{*\dag}$ \\
- &  & Brier & -0.0006$^{*\dag}$ & -0.0015$^{*\dag}$ & -0.0007$^{*\dag}$ & -0.0008 \\
- &  & PR-AUC & +0.012$^{*\dag}$ & +0.018$^{*\dag}$ & +0.010$^{*\dag}$ & +0.011$^{*}$ \\
+Timestral-209M & past\_only $-$ none & CRPS & $-0.29$\makebox[1.1em][l]{$^{*\dag}$} & $-0.40$\makebox[1.1em][l]{$^{*\dag}$} & $-0.27$\makebox[1.1em][l]{$^{*\dag}$} & $-0.43$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & Brier & $-0.0006$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0015$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0007$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0008$\makebox[1.1em][l]{$^{}$} \\
+ &  & PR-AUC & $+0.012$\makebox[1.1em][l]{$^{*\dag}$} & $+0.018$\makebox[1.1em][l]{$^{*\dag}$} & $+0.010$\makebox[1.1em][l]{$^{*\dag}$} & $+0.011$\makebox[1.1em][l]{$^{*}$} \\
 \addlinespace[2pt]
-Timestral-209M & known\_future $-$ none & CRPS & +0.53$^{*\dag}$ & +0.13$^{\dag}$ & +0.78$^{*\dag}$ & +0.23$^{*\dag}$ \\
- &  & Brier & +0.0012$^{*\dag}$ & -0.0001 & +0.0013$^{*\dag}$ & -0.0011$^{*}$ \\
- &  & PR-AUC & -0.011$^{*\dag}$ & +0.002 & -0.013$^{*\dag}$ & +0.014$^{*}$ \\
+Timestral-209M & known\_future $-$ none & CRPS & $+0.53$\makebox[1.1em][l]{$^{*\dag}$} & $+0.13$\makebox[1.1em][l]{$^{\dag}$} & $+0.78$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & Brier & $+0.0012$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0001$\makebox[1.1em][l]{$^{}$} & $+0.0013$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0011$\makebox[1.1em][l]{$^{*}$} \\
+ &  & PR-AUC & $-0.011$\makebox[1.1em][l]{$^{*\dag}$} & $+0.002$\makebox[1.1em][l]{$^{}$} & $-0.013$\makebox[1.1em][l]{$^{*\dag}$} & $+0.014$\makebox[1.1em][l]{$^{*}$} \\
 \addlinespace[2pt]
-Timestral-28M & known\_future $-$ none & CRPS & +0.50$^{*\dag}$ & +0.14$^{\dag}$ & +0.54$^{*\dag}$ & +0.23 \\
- &  & Brier & +0.0006$^{*\dag}$ & -0.0008$^{*}$ & +0.0001 & -0.0022$^{*\dag}$ \\
- &  & PR-AUC & -0.002 & +0.012$^{*}$ & +0.001 & +0.022$^{*\dag}$ \\
+Timestral-28M & known\_future $-$ none & CRPS & $+0.50$\makebox[1.1em][l]{$^{*\dag}$} & $+0.14$\makebox[1.1em][l]{$^{\dag}$} & $+0.54$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{}$} \\
+ &  & Brier & $+0.0006$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0008$\makebox[1.1em][l]{$^{*}$} & $+0.0001$\makebox[1.1em][l]{$^{}$} & $-0.0022$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & PR-AUC & $-0.002$\makebox[1.1em][l]{$^{}$} & $+0.012$\makebox[1.1em][l]{$^{*}$} & $+0.001$\makebox[1.1em][l]{$^{}$} & $+0.022$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
-Chronos-2 & past\_only $-$ none & CRPS & -0.00 & -0.21$^{*}$ & +0.03 & -0.27 \\
- &  & Brier & -0.0001 & -0.0011 & +0.0003 & +0.0005 \\
- &  & PR-AUC & +0.008 & +0.023$^{*\dag}$ & +0.009 & +0.023$^{*\dag}$ \\
+Chronos-2 & past\_only $-$ none & CRPS & $-0.00$\makebox[1.1em][l]{$^{}$} & $-0.21$\makebox[1.1em][l]{$^{*}$} & $+0.03$\makebox[1.1em][l]{$^{}$} & $-0.27$\makebox[1.1em][l]{$^{}$} \\
+ &  & Brier & $-0.0001$\makebox[1.1em][l]{$^{}$} & $-0.0011$\makebox[1.1em][l]{$^{}$} & $+0.0003$\makebox[1.1em][l]{$^{}$} & $+0.0005$\makebox[1.1em][l]{$^{}$} \\
+ &  & PR-AUC & $+0.008$\makebox[1.1em][l]{$^{}$} & $+0.023$\makebox[1.1em][l]{$^{*\dag}$} & $+0.009$\makebox[1.1em][l]{$^{}$} & $+0.023$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
-Chronos-2 & known\_future $-$ none & CRPS & +0.17 & +0.11 & +0.58$^{*\dag}$ & +0.34 \\
- &  & Brier & -0.0001 & +0.0000 & +0.0008$^{*\dag}$ & +0.0000 \\
- &  & PR-AUC & +0.003 & +0.010 & -0.001 & +0.024$^{*\dag}$ \\
+Chronos-2 & known\_future $-$ none & CRPS & $+0.17$\makebox[1.1em][l]{$^{}$} & $+0.11$\makebox[1.1em][l]{$^{}$} & $+0.58$\makebox[1.1em][l]{$^{*\dag}$} & $+0.34$\makebox[1.1em][l]{$^{}$} \\
+ &  & Brier & $-0.0001$\makebox[1.1em][l]{$^{}$} & $+0.0000$\makebox[1.1em][l]{$^{}$} & $+0.0008$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0000$\makebox[1.1em][l]{$^{}$} \\
+ &  & PR-AUC & $+0.003$\makebox[1.1em][l]{$^{}$} & $+0.010$\makebox[1.1em][l]{$^{}$} & $-0.001$\makebox[1.1em][l]{$^{}$} & $+0.024$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
 \midrule
 \multicolumn{7}{l}{\textit{(b) 24 h by stratum, known\_future $-$ none}} \\
 Model & & Metric & 2025 publ. & 2025 not publ. & 2026 publ. & 2026 not publ. \\
 \midrule
-Timestral-209M &  & CRPS & +0.80$^{*\dag}$ & +0.77$^{*\dag}$ & -0.42 & +0.45$^{*\dag}$ \\
- &  & Brier & +0.0021$^{*\dag}$ & +0.0011$^{*\dag}$ & -0.0060$^{*\dag}$ & +0.0005 \\
- &  & PR-AUC & -0.000 & -0.014$^{*\dag}$ & +0.036$^{*\dag}$ & -0.004 \\
+Timestral-209M &  & CRPS & $+0.80$\makebox[1.1em][l]{$^{*\dag}$} & $+0.77$\makebox[1.1em][l]{$^{*\dag}$} & $-0.42$\makebox[1.1em][l]{$^{}$} & $+0.45$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & Brier & $+0.0021$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0011$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0060$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0005$\makebox[1.1em][l]{$^{}$} \\
+ &  & PR-AUC & $-0.000$\makebox[1.1em][l]{$^{}$} & $-0.014$\makebox[1.1em][l]{$^{*\dag}$} & $+0.036$\makebox[1.1em][l]{$^{*\dag}$} & $-0.004$\makebox[1.1em][l]{$^{}$} \\
 \addlinespace[2pt]
-Timestral-28M &  & CRPS & +0.29 & +0.63$^{*\dag}$ & -0.69$^{*\dag}$ & +0.54$^{*\dag}$ \\
- &  & Brier & +0.0002 & +0.0001 & -0.0102$^{*\dag}$ & +0.0005 \\
- &  & PR-AUC & +0.001 & +0.002 & +0.063$^{*\dag}$ & -0.016$^{*\dag}$ \\
+Timestral-28M &  & CRPS & $+0.29$\makebox[1.1em][l]{$^{}$} & $+0.63$\makebox[1.1em][l]{$^{*\dag}$} & $-0.69$\makebox[1.1em][l]{$^{*\dag}$} & $+0.54$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & Brier & $+0.0002$\makebox[1.1em][l]{$^{}$} & $+0.0001$\makebox[1.1em][l]{$^{}$} & $-0.0102$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0005$\makebox[1.1em][l]{$^{}$} \\
+ &  & PR-AUC & $+0.001$\makebox[1.1em][l]{$^{}$} & $+0.002$\makebox[1.1em][l]{$^{}$} & $+0.063$\makebox[1.1em][l]{$^{*\dag}$} & $-0.016$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
-Chronos-2 &  & CRPS & +0.56$^{*\dag}$ & +0.59$^{*\dag}$ & -0.42 & +0.59$^{*\dag}$ \\
- &  & Brier & +0.0013 & +0.0007 & -0.0062$^{*\dag}$ & +0.0021$^{*\dag}$ \\
- &  & PR-AUC & +0.021$^{\dag}$ & -0.005 & +0.064$^{*\dag}$ & -0.004 \\
+Chronos-2 &  & CRPS & $+0.56$\makebox[1.1em][l]{$^{*\dag}$} & $+0.59$\makebox[1.1em][l]{$^{*\dag}$} & $-0.42$\makebox[1.1em][l]{$^{}$} & $+0.59$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & Brier & $+0.0013$\makebox[1.1em][l]{$^{}$} & $+0.0007$\makebox[1.1em][l]{$^{}$} & $-0.0062$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0021$\makebox[1.1em][l]{$^{*\dag}$} \\
+ &  & PR-AUC & $+0.021$\makebox[1.1em][l]{$^{\dag}$} & $-0.005$\makebox[1.1em][l]{$^{}$} & $+0.064$\makebox[1.1em][l]{$^{*\dag}$} & $-0.004$\makebox[1.1em][l]{$^{}$} \\
 \addlinespace[2pt]
 \bottomrule
 \end{tabular}

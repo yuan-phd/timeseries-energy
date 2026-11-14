@@ -38,6 +38,11 @@ logs/
 # Local working log (public deviations go to DEVIATIONS.md)
 LOG.md
 
-# Step 15 outputs (local only)
-results/
+# Step 15 outputs (local only), except the released results/final/ (Step 20)
+results/*
+!results/final/
 models/
+!results/final/**/*.csv
+!results/final/predictions/
+!results/final/predictions/*.parquet
+!results/final/predictions/fm/*.parquet

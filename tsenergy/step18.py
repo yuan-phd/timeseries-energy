@@ -24,8 +24,6 @@ from .step17 import CONTRASTS, TUNED
 
 METRICS = [("crps", "CRPS"), ("brier", "Brier"), ("pr_auc", "PR-AUC"),
            ("prec_top5", "P@5%"), ("prec_top10", "P@10%")]
-OUT = C.RESULTS / "final" / "step18"
-STEP17 = C.RESULTS / "final" / "step17" / "paired_contrasts.csv"
 KEYS = ["horizon", "variant", "period", "stratum", "subset", "block", "model", "config", "minus", "metric"]
 COLS = ["estimate", "ci_lo", "ci_hi", "p_boot"]
 
@@ -66,19 +64,24 @@ def wide(d):
     return a.merge(b, on=k, how="outer", suffixes=("_1d", "_7d"), validate="1:1")
 
 
-def run(n_jobs=1, log=print):
-    OUT.mkdir(parents=True, exist_ok=True)
-    reps, problems = F.sanity_reports()
-    if problems:
-        sys.exit(f"step18: evaluation gate not passed: {problems}")
-    preds = F.load_all(reps)
+def run(n_jobs=1, log=print, final=None, preds=None):
+    """final: directory of the joint evaluation (default results/final); preds: the saved
+    predictions (default: loaded through the evaluation gate)."""
+    final = final or C.RESULTS / "final"
+    out = final / "step18"
+    out.mkdir(parents=True, exist_ok=True)
+    if preds is None:
+        reps, problems = F.sanity_reports()
+        if problems:
+            sys.exit(f"step18: evaluation gate not passed: {problems}")
+        preds = F.load_all(reps)
     log(f"step18: {preds.groupby(['model', 'config']).ngroups} model configurations, {len(preds)} rows")
     new = contrasts(preds, n_jobs=n_jobs, log=log)
-    new.to_csv(OUT / "contrasts_overall_long.csv", index=False)
-    wide(new).to_csv(OUT / "contrasts_overall_1d_7d.csv", index=False)
-    checks = {"step17_reproduction": check_step17(new, pd.read_csv(STEP17))}
-    (OUT / "checks.json").write_text(json.dumps(checks, indent=1))
-    log(f"step18: written to {OUT}; checks {checks}")
+    new.to_csv(out / "contrasts_overall_long.csv", index=False)
+    wide(new).to_csv(out / "contrasts_overall_1d_7d.csv", index=False)
+    checks = {"step17_reproduction": check_step17(new, pd.read_csv(final / "step17" / "paired_contrasts.csv"))}
+    (out / "checks.json").write_text(json.dumps(checks, indent=1))
+    log(f"step18: written to {out}; checks {checks}")
     assert checks["step17_reproduction"]["pass"], checks
     return checks
 

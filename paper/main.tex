@@ -9,6 +9,8 @@
 \usepackage[table]{xcolor}
 \usepackage{adjustbox}
 \usepackage{caption}
+\usepackage{float}
+\usepackage[section]{placeins}
 \usepackage[round,authoryear]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{url}
@@ -16,16 +18,16 @@
 \newcommand{\cfg}[1]{\texttt{#1}}
 \newcommand{\EUR}{EUR/MWh}
 
-\title{Zero-shot time-series foundation models versus gradient boosting\\for Swiss aFRR price spikes under publication-time constraints}
+\title{Do zero-shot foundation models beat gradient boosting\\for Swiss aFRR price spikes?\\A benchmark under publication-time constraints}
 \author{Author Name, Independent Researcher}
 \date{Draft, November 2026}
 
 \begin{document}
 \maketitle
-\begingroup\renewcommand\thefootnote{}\footnotetext{This work is licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), \url{https://creativecommons.org/licenses/by/4.0/}.}\addtocounter{footnote}{-1}\endgroup
+\begingroup\renewcommand\thefootnote{}\footnotetext{This work is licensed under the Creative Commons Attribution 4.0 International licence (CC BY 4.0), \url{https://creativecommons.org/licenses/by/4.0/}.}\endgroup
 
 \begin{abstract}
-Zero-shot Timestral and Chronos-2 forecasts of the Swiss aFRR up-regulation price have significantly lower CRPS than both tuned and default XGBoost quantile regression in all four horizon-by-year cells (1\,h and 24\,h ahead; test years 2025 and 2026), with reductions of 0.8 to 3.6~\EUR{} (1.7 to 10.7\,\%) relative to the stronger XGBoost model in each cell for the configurations significant against both, and their central intervals are close to nominal coverage without any adjustment. We forecast whether the price of a single 15-minute interval exceeds the 90th percentile of the preceding 90 days, using only data published under the deadlines of Regulation (EU) 543/2013 at the forecast time, and compare four zero-shot foundation models in nine input configurations with XGBoost tuned on the training period only. For spike ranking (PR-AUC), the point estimates of all eight Timestral and Chronos-2 configurations exceed both XGBoost models in every cell, but the advantage is small and the set of configurations significant against both varies with horizon, year and bootstrap block length, from eight configurations to none. Adding German day-ahead wind and solar forecasts with calendar features is unreliable: it worsens Timestral's CRPS even at 1\,h, where all forecasts for the target are published, and improves spike ranking only in 2026 when the forecasts are available; past observations give Timestral-209M a small and stable improvement. We recommend Timestral-209M with past observations and without the German day-ahead forecasts, and Timestral-28M as a low-cost option.
+Zero-shot Timestral and Chronos-2 forecasts of the Swiss aFRR up-regulation price have significantly lower CRPS than both tuned and default XGBoost quantile regression in all four horizon-by-period cells (1\,h and 24\,h ahead; test periods 2025, January to December, and 2026, January to September), with reductions of 0.8 to 3.6~\EUR{} (1.7 to 10.7\,\%) relative to the stronger XGBoost model in each cell for the configurations significant against both, and their central intervals are close to nominal coverage without any adjustment. We forecast whether the price of a single 15-minute interval exceeds the 90th percentile of the preceding 90 days, using only data published under the deadlines of Regulation (EU) 543/2013 at the forecast time, and compare four zero-shot foundation models in nine input configurations with XGBoost tuned on the training period only. For spike ranking (PR-AUC), the point estimates of all eight Timestral and Chronos-2 configurations exceed both XGBoost models in every cell, but the advantage is small and the set of configurations significant against both varies with horizon, test period and bootstrap block length, from eight configurations to none. Adding German day-ahead wind and solar forecasts with calendar features is unreliable: it worsens Timestral's CRPS even at 1\,h, where all forecasts for the target are published, and improves spike ranking only in 2026 when the forecasts are available; past observations give Timestral-209M a small and stable improvement. We recommend Timestral-209M with past observations and without the German day-ahead forecasts, and Timestral-28M as a low-cost option.
 \end{abstract}
 
 % ======================================================================
@@ -50,7 +52,7 @@ All data are from two sources licensed under CC BY 4.0 \citep{ccby40}. From the 
 In every month of the sample the Swiss aFRR price series carries price type A06 (average bid price) without change. A product-type field (A04, local balancing product) appears in the documents from 1 January 2025; nothing in the documents indicates a change in what the price measures. Three candidate inputs were dropped: wholesale day-ahead prices (their licence on SMARD is under review), cross-border schedules (not on the ENTSO-E free re-use list) and activated aFRR volumes (not available for Switzerland from the allowed sources).
 
 \paragraph{Information rule.}
-A value may be used at forecast origin $T$ only if it is published by $T$. Publication times follow the deadlines of Regulation (EU) 543/2013 \citep{reg5432013}: activated balancing energy prices, physical flows and actual generation one hour after the end of the interval; the German day-ahead wind and solar forecasts at 18:00 local time on the day before delivery. Switzerland is not bound by the Regulation; that its deadlines apply to the Swiss data on the Transparency Platform is an explicit assumption. Under this rule the latest price available at a full-hour origin $T$ is the interval starting at $T-75$\,min. Load forecasts (Swiss and German) are used only as past observations, available one hour after the end of their interval, because only the latest version of each value is stored and the version available at $T$ cannot be reconstructed. For the German wind and solar forecasts, the SMARD user manual states that the stored series are the day-ahead forecasts submitted by 18:00 on the previous day; consistent with this, the stored values differ from actual generation (yearly correlations 0.90 to 0.996).
+A value may be used at forecast origin $T$ only if it is published by $T$. Publication times follow the deadlines of Regulation (EU) 543/2013 \citep{reg5432013}: activated balancing energy prices, physical flows and actual generation one hour after the end of the interval; the German day-ahead wind and solar forecasts at 18:00 local time on the day before delivery. Switzerland is not bound by the Regulation; that its deadlines apply to the Swiss data on the Transparency Platform is an explicit assumption. Under this rule the latest price available at a full-hour origin $T$ is the interval starting at $T-75$\,min. Load forecasts (Swiss and German) are used only as past observations, available one hour after the end of their interval, because only the latest version of each value is stored and the version available at $T$ cannot be reconstructed. For the German wind and solar forecasts, the SMARD user manual states that the stored series are the day-ahead forecasts submitted by 18:00 on the previous day. On a single day, 2026-11-11, we observed the next-day forecast appear on SMARD between 18:09 and 18:30 local time and remain unchanged at 20:15; this is one observation, not a systematic check. The stored values differ from actual generation (yearly correlations 0.90 to 0.996), which shows that they are forecasts and not actuals; this evidence cannot distinguish a day-ahead from an intraday forecast.
 
 Before any run, every model input set passed a leakage check: inputs were rebuilt at a sample of origins from a copy of the data in which every value not yet available at $T$ was masked, and had to be unchanged. Four negative controls had to be flagged: the target price itself, the price of the interval ending at $T$, a German day-ahead forecast for a not-yet-published day, and the label threshold of the target instead of the threshold known at $T$. All inputs passed and all controls were flagged.
 
@@ -59,16 +61,16 @@ Before any run, every model input set passed a leakage check: inputs were rebuil
 \label{sec:task}
 
 \paragraph{Task and label.}
-Origins are full hours (UTC). Horizons are 1\,h and 24\,h in absolute time (4 and 96 quarter-hours); the target is the single 15-minute interval starting at $T+h$. A spike is a target price above the 90th percentile of the 8,640 quarter-hourly prices in the 90 days strictly before the target interval. Models use the threshold computable at $T$ (the same percentile over the 90 days up to the last available interval). The training period is 2023--2024; test~A is 2025 and test~B is January to September 2026, assigned by target time. All tuning, early stopping and calibration use the training period only.
+Origins are full hours (UTC). Horizons are 1\,h and 24\,h in absolute time (4 and 96 quarter-hours); the target is the single 15-minute interval starting at $T+h$. A spike is a target price above the 90th percentile of the 8,640 quarter-hourly prices in the 90 days strictly before the target interval. Models use the threshold computable at $T$ (the same percentile over the 90 days up to the last available interval). The training period is 2023--2024; the two test periods are 2025 (January to December) and 2026 (January to September), assigned by target time and referred to by their year. All tuning and early stopping use the training period only; no model is recalibrated.
 
 \paragraph{Gaps.}
 Intervals without a published aFRR price (11.2\,\% of training, 4.6\,\% of 2025 and 4.1\,\% of 2026 intervals) are set to 0~\EUR{}, which enters the 90-day threshold window and the model context. Gap targets are kept in the main evaluation; a sensitivity without gap targets leaves all conclusions unchanged (Appendix~\ref{app:nogap}).
 
 \paragraph{Strata at 24\,h.}
-A 24\,h origin is in the \emph{published} stratum if the German day-ahead forecasts for its target are available at $T$, which holds for origins from 18:00 to 23:00 local time (with clock-change exceptions documented in Appendix~\ref{app:deviations}); otherwise it is \emph{not published}. The strata differ in time of day and in base rate (Table~\ref{tab:strata}).
+A 24\,h origin is in the \emph{published} stratum if the German day-ahead forecasts for its target are available at $T$, which holds for origins from 18:00 to 23:00 local time (with clock-change exceptions documented in Appendix~\ref{app:deviations}); otherwise it is \emph{not published}. The strata differ in time of day and in base rate (Table~\ref{tab:strata}, Appendix~\ref{app:strata}).
 
 \paragraph{Models and configurations.}
-All models output 21 quantiles (levels 0.01, 0.05, 0.10, \dots, 0.95, 0.99); the spike probability is $1-F(\text{threshold})$ under the linearly interpolated quantile CDF, clamped to $[0.01, 0.99]$. The foundation models are run zero-shot with a context of the 2,016 most recent available target values (three weeks): Timestral-209M and Timestral-28M \citep{petralia2026timestral,mistral2026timestral,timestral2026card209m}, Chronos-2 \citep{ansari2025chronos2,chronos2card}, and TimesFM~2.5 \citep{das2024timesfm,timesfm25card}. Configurations are \cfg{none} (target history only), \cfg{past\_only} (adding six past-observed series: German forecast error, net flows from Germany, France and Italy, Swiss and German load forecasts) and \cfg{known\_future} (adding the three German day-ahead forecasts and calendar features for the context and the forecast window, with unpublished values passed as missing). Timestral-209M and Chronos-2 run all three, Timestral-28M \cfg{none} and \cfg{known\_future}, TimesFM~2.5 \cfg{none} only. TimesFM~2.5 is reported as a reference only: it provides deciles, so its 5--95\,\% and 98\,\% intervals and its spike probabilities near the tails rely on extrapolated quantiles.
+All models output 21 quantiles (levels 0.01, 0.05, 0.10, \dots, 0.95, 0.99); the spike probability is $1-F(\text{threshold})$ under the linearly interpolated quantile CDF, clamped to $[0.01, 0.99]$. The foundation models are run zero-shot with a context of the 2,016 most recent available target values (three weeks of quarter-hours): Timestral-209M and Timestral-28M \citep{petralia2026timestral,mistral2026timestral,timestral2026card209m}, Chronos-2 \citep{ansari2025chronos2,chronos2card}, and TimesFM~2.5 \citep{das2024timesfm,timesfm25card}. Configurations are \cfg{none} (target history only), \cfg{past\_only} (adding six past-observed series: German forecast error, net flows from Germany, France and Italy, Swiss and German load forecasts) and \cfg{known\_future} (adding the three German day-ahead forecasts and calendar features for the context and the forecast window, with unpublished values passed as missing). Timestral-209M and Chronos-2 run all three, Timestral-28M \cfg{none} and \cfg{known\_future}, TimesFM~2.5 \cfg{none} only. The context length is a design choice pre-specified in the analysis plan, which records no reason for it. That Timestral-28M has no \cfg{past\_only} configuration is likewise a pre-specified design choice without a recorded reason. That TimesFM~2.5 runs only \cfg{none} is also fixed in the plan without a recorded reason; it is not a statement about the model's covariate support. Weights are loaded offline at pinned revisions (Appendix~\ref{app:models}; \texttt{MODELS.md} in the repository). TimesFM~2.5 is reported as a reference only: it provides deciles, so its 5--95\,\% and 98\,\% intervals and its spike probabilities near the tails rely on extrapolated quantiles.
 
 The baselines are hour-of-day climatology, persistence and seasonal persistence. XGBoost \citep{chen2016xgboost} quantile regression uses price lags and rolling statistics, the threshold known at $T$, the past observations, and the day-ahead forecasts and calendar features of the target (all features; three reduced sets are reported in the result files). Tuning is a random search of 30 configurations, scored by the mean validation CRPS over two rolling folds (validation on the first and second half of 2024), with early stopping (patience 100, at most 4,000 trees) on a purged held-out part of the training data. The selection was committed and pushed to the public repository before any test-period prediction was generated; commit times and the run log are the evidence. For 1\,h with all features the refit reached the 4,000-tree cap, which is a limitation of the search. Default XGBoost uses library defaults (100 trees) with the same objective and quantile levels. Both are reported because neither dominates: default XGBoost has the lower CRPS in three of four cells, tuned XGBoost the higher PR-AUC and lower Brier score in all four.
 
@@ -85,22 +87,24 @@ The analysis plan was fixed and committed before any model was run on this datas
 \section{Results}
 \label{sec:results}
 
-Tables~\ref{tab:main1h} and~\ref{tab:main24h} give the main results, and Figure~\ref{fig:diffs} the paired differences against tuned XGBoost. TimesFM~2.5, kept in the Holm families as pre-specified, is worse than every Timestral and Chronos-2 configuration on PR-AUC and CRPS in all four cells and close to the two XGBoost models; it enters none of the claims below.
+Tables~\ref{tab:main1h} and~\ref{tab:main24h} give the main results, and Figure~\ref{fig:diffs} the paired differences against tuned XGBoost. TimesFM~2.5, kept in the Holm families as pre-specified, is worse than every Timestral and Chronos-2 configuration on PR-AUC and CRPS in all four cells and enters none of the claims below. Against the XGBoost models it is mixed (Holm, 1-day blocks): its CRPS is significantly lower than both in 2026 at both horizons (by 0.9 to 1.4~\EUR), lower than tuned XGBoost only at 24\,h 2025, and higher than default XGBoost at 1\,h 2025 ($+0.47$~\EUR); its PR-AUC does not differ significantly from tuned XGBoost in any cell (Appendix~\ref{app:timesfm}).
 
 \paragraph{Distributional quality (CRPS).}
 Zero-shot Timestral and Chronos-2 have significantly lower CRPS than both XGBoost models in all four cells (Holm, 1-day blocks). Seven of the eight configurations hold in all four cells; the exception is Chronos-2 \cfg{known\_future} at 24\,h 2025, which is significant against tuned XGBoost only. With 7-day blocks, Timestral-28M \cfg{known\_future} at 24\,h 2025 is also significant against tuned XGBoost only. Relative to the stronger XGBoost model in each cell, the reduction is 2.5 to 5.8\,\% (1.0 to 2.4~\EUR) at 1\,h 2025 and 7.5 to 10.3\,\% (2.2 to 3.0~\EUR) at 1\,h 2026. At 24\,h 2025 it is 1.7 to 5.0\,\% (0.8 to 2.2~\EUR) for the seven configurations significant against both models; Chronos-2 \cfg{known\_future} is 0.5~\EUR{} (1.1\,\%) below default XGBoost there. At 24\,h 2026 it is 7.6 to 10.7\,\% (2.5 to 3.6~\EUR) relative to default XGBoost (7.7 to 10.8\,\% relative to tuned XGBoost). The stronger XGBoost model is the default one at 1\,h 2025 and 24\,h 2025 and the tuned one at 1\,h 2026; at 24\,h 2026 the two are equal (33.59 and 33.56~\EUR). For scale, the CRPS of the XGBoost models is 29 to 45~\EUR{} and that of climatology 46 to 59~\EUR.
 
 \paragraph{Spike ranking (PR-AUC) and hit rates.}
-The point estimates of all eight Timestral and Chronos-2 configurations exceed both XGBoost models in all four cells, but the configurations significant against both vary with horizon, year and block length: at 1\,h 2025 only Timestral-209M \cfg{past\_only}; at 1\,h 2026 eight (two with 7-day blocks); at 24\,h 2025 four (three with 7-day blocks); at 24\,h 2026 none. The ranking advantage exists but is small and sensitive to block length. At 1\,h 2025 no configuration is significant against tuned XGBoost in precision at the top 5 or 10\,\%, so the ranking advantage is not visible at alarm level there; it is at 1\,h 2026 and 24\,h 2025 (Appendix~\ref{app:precision}).
+The point estimates of all eight Timestral and Chronos-2 configurations exceed both XGBoost models in all four cells, but the configurations significant against both vary with horizon, test period and block length: at 1\,h 2025 only Timestral-209M \cfg{past\_only}; at 1\,h 2026 eight (two with 7-day blocks); at 24\,h 2025 four (three with 7-day blocks); at 24\,h 2026 none. The ranking advantage exists but is small and sensitive to block length. At 1\,h 2025 no configuration is significant against tuned XGBoost in precision at the top 5 or 10\,\%, so the ranking advantage is not visible at alarm level there; it is at 1\,h 2026 and 24\,h 2025 (Appendix~\ref{app:precision}).
 
 \paragraph{Brier score.}
-Brier scores are significantly lower than both XGBoost models at 1\,h in both years (eight of eight configurations with 1-day blocks; six and seven of eight with 7-day blocks), at 24\,h 2025 for four of eight (two with 7-day blocks), and at 24\,h 2026 for none.
+Brier scores are significantly lower than both XGBoost models at 1\,h in both test periods (eight of eight configurations with 1-day blocks; six and seven of eight with 7-day blocks), at 24\,h 2025 for four of eight (two with 7-day blocks), and at 24\,h 2026 for none.
 
 \paragraph{Calibration.}
 Without any adjustment, the zero-shot models are close to nominal coverage (Figure~\ref{fig:rel}): the 80\,\% central interval covers 0.79 to 0.85 of targets for Timestral and 0.77 to 0.84 for Chronos-2. XGBoost tuned by CRPS has narrow intervals (0.74 to 0.78 at 1\,h, 0.71 to 0.74 at 24\,h); default XGBoost is near nominal (0.78 to 0.81).
 
 \paragraph{Scale and cost.}
-Timestral-28M costs about one sixth of Timestral-209M in CPU time without covariates (0.06 versus 0.37 CPU seconds per forecast) and about one third with \cfg{known\_future} (0.67 versus 2.22). Its accuracy is equal in 2026 and about 0.02 lower in PR-AUC in 2025 (\cfg{none}: 0.230 versus 0.246 at 1\,h, 0.170 versus 0.189 at 24\,h). Tuned XGBoost with all features costs 0.0004 CPU seconds per forecast at 1\,h.
+Timestral-28M costs about one sixth of Timestral-209M in CPU time without covariates (0.06 versus 0.37 CPU seconds per forecast) and about one third with \cfg{known\_future} (0.67 versus 2.22). In 2026 it is within 0.31~\EUR{} of Timestral-209M in CRPS and within 0.010 in PR-AUC (same configuration, both horizons); in 2025 its PR-AUC is about 0.02 lower (\cfg{none}: 0.230 versus 0.246 at 1\,h, 0.170 versus 0.189 at 24\,h). Tuned XGBoost with all features costs 0.0004 CPU seconds per forecast at 1\,h.
+
+\paragraph{24\,h strata.} Table~\ref{tab:strata} in Appendix~\ref{app:strata} gives PR-AUC and CRPS at 24\,h separately for origins at which the German day-ahead forecasts for the target are published and for those at which they are not, with Holm families within each stratum. The strata differ in time of day and base rate, so differences between them are not attributable to forecast availability alone.
 
 \paragraph{Real-time sensitivity.}
 When prices and past observations are available up to the interval ending at $T$, the direction is unchanged (Appendix~\ref{app:realtime}). This variant is tested only against XGBoost re-tuned on the real-time inputs; there is no default real-time XGBoost. Timestral-209M has higher PR-AUC by 0.032 (2025) and 0.041 (2026), both Holm-significant; Timestral-28M and Chronos-2 are significant in 2026 only; CRPS is significantly lower for all three in both years.
@@ -133,36 +137,18 @@ When prices and past observations are available up to the interval ending at $T$
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/fig2_reliability.pdf}
-\caption{Reliability of central prediction intervals: observed minus nominal coverage (percentage points) for nominal levels 20 to 98\,\%, by horizon (columns) and test year (rows). TimesFM~2.5 (dashed grey) extrapolates its 98\,\% interval from deciles.}
+\caption{Reliability of central prediction intervals: observed minus nominal coverage (percentage points) for nominal levels 20 to 98\,\%, by horizon (columns) and test period (rows). TimesFM~2.5 (dashed grey) extrapolates its 98\,\% interval from deciles.}
 \label{fig:rel}
 \end{figure}
 
 \subsection{Covariates}
 \label{sec:cov}
 
-Table~\ref{tab:contrasts} reports the within-family contrasts. These contrasts use raw $p$-values without Holm correction, unlike the main comparison.
+Table~\ref{tab:contrasts} in Appendix~\ref{app:contrasts} reports the within-family contrasts (configuration minus \cfg{none}) for all origins and, at 24\,h, per stratum; Tables~\ref{tab:contrfull_1h_test_a} to~\ref{tab:contrfull_24h_test_b} give their intervals. These contrasts use raw $p$-values without Holm correction, unlike the main comparison.
 
 \paragraph{Past observations.} \cfg{past\_only} gives Timestral-209M a small and stable improvement: CRPS lower by 0.27 to 0.43~\EUR{} in all four cells, PR-AUC higher by 0.010 to 0.018 (significant in all four cells with 1-day blocks, three with 7-day blocks), and Brier score significantly lower in three cells. For Chronos-2 the effect is unstable: PR-AUC is significantly higher only in 2026 (+0.023 at both horizons), and there is no stable CRPS change.
 
-\paragraph{Day-ahead known covariates.} Adding the German wind and solar day-ahead forecasts with calendar features is unreliable. At 1\,h, where all forecasts for the target are published, it still makes Timestral's CRPS significantly worse (Timestral-209M $+0.53$ and Timestral-28M $+0.50$~\EUR{} in 2025; $+0.13$ and $+0.14$ in 2026, significant with 7-day blocks), and Timestral-209M's PR-AUC drops by 0.011 in 2025; the cost is therefore not mainly due to missing values. Chronos-2 shows no significant change in CRPS, Brier score or PR-AUC at 1\,h. At 24\,h in the not-published stratum, passing missing values gives no PR-AUC gain (two of six comparisons are significantly, slightly worse) and significantly worse CRPS, by 0.45 to 0.77~\EUR{}, for all three models in both years. In the published stratum, PR-AUC in 2026 improves significantly for all three models (Timestral-209M $+0.036$, Timestral-28M $+0.063$, Chronos-2 $+0.064$), with CRPS significantly better only for Timestral-28M; in 2025 PR-AUC does not change significantly (1-day blocks) and CRPS is significantly worse for Timestral-209M and Chronos-2 ($+0.80$ and $+0.56$~\EUR). An exploratory difference-in-differences between the strata (Appendix~\ref{app:did}) excludes zero in 2026 and includes zero in 2025; it is exploratory and supports no attribution claim. In sum, gains from the day-ahead covariates appear only for PR-AUC in 2026, 2025 is mostly negative, and Timestral is more sensitive to them than Chronos-2.
-
-\begin{table}[t]
-\centering
-\caption{Within-family covariate contrasts (configuration minus \cfg{none}), point estimates. (a) All origins (post hoc, deviation entry 16). (b) 24\,h by stratum, \cfg{known\_future} minus \cfg{none} (post hoc, entry 15). $^{*}$ raw bootstrap $p<0.05$ with 1-day blocks; $^{\dag}$ with 7-day blocks. No multiplicity correction. CRPS in \EUR; negative CRPS and Brier, positive PR-AUC differences favour the covariates. Intervals in Appendix~\ref{app:contrasts}.}
-\label{tab:contrasts}
-\begin{adjustbox}{max width=\textwidth}
-\input{generated/tab_contrasts}
-\end{adjustbox}
-\end{table}
-
-\begin{table}[t]
-\centering
-\caption{24\,h results by stratum (published: German day-ahead forecasts for the target available at $T$). Point estimates, 1-day blocks; markers as in Table~\ref{tab:main1h} (Holm families within each stratum).}
-\label{tab:strata}
-\begin{adjustbox}{max width=\textwidth}
-\input{generated/tab_strata}
-\end{adjustbox}
-\end{table}
+\paragraph{Day-ahead known covariates.} Adding the German wind and solar day-ahead forecasts with calendar features is unreliable. At 1\,h, where all forecasts for the target are published, it still makes Timestral's CRPS significantly worse (Timestral-209M $+0.53$ and Timestral-28M $+0.50$~\EUR{} in 2025; $+0.13$ and $+0.14$ in 2026, significant with 7-day blocks), and Timestral-209M's PR-AUC drops by 0.011 in 2025; the cost is therefore not mainly due to missing values. Chronos-2 shows no significant change in CRPS, Brier score or PR-AUC at 1\,h. At 24\,h in the not-published stratum, passing missing values gives no PR-AUC gain (two of six comparisons are significantly, slightly worse) and significantly worse CRPS, by 0.45 to 0.77~\EUR{}, for all three models in both test periods. In the published stratum, PR-AUC in 2026 improves significantly for all three models (Timestral-209M $+0.036$, Timestral-28M $+0.063$, Chronos-2 $+0.064$), with CRPS significantly better only for Timestral-28M; in 2025 PR-AUC does not change significantly (1-day blocks) and CRPS is significantly worse for Timestral-209M and Chronos-2 ($+0.80$ and $+0.56$~\EUR). An exploratory difference-in-differences between the strata (Appendix~\ref{app:did}) excludes zero in 2026 and includes zero in 2025; it is exploratory and supports no attribution claim. In sum, gains from the day-ahead covariates appear only for PR-AUC in 2026, 2025 is mostly negative, and Timestral is more sensitive to them than Chronos-2.
 
 % ======================================================================
 \section{Discussion}
@@ -172,15 +158,21 @@ Table~\ref{tab:contrasts} reports the within-family contrasts. These contrasts u
 
 \paragraph{Why are tuned XGBoost intervals narrow?} Tuned XGBoost covers 71 to 78\,\% with its nominal 80\,\% interval, default XGBoost about 80\,\%. A possible reason is the selection itself: configurations were ranked by raw mean CRPS over two folds whose error scale differs by a factor of about three (validation CRPS around 28 and 80~\EUR{} at 1\,h), so the selection may favour configurations that do well in the high-error fold, and a CRPS-optimal fit for that fold need not be calibrated elsewhere. We have not tested this.
 
-\paragraph{Market state.} The 90-day P90 threshold fell from 434 to 259~\EUR{} during 2025, and price volatility was higher in 2025 than in 2026 (standard deviation 113 versus 77~\EUR; Appendix~\ref{app:prices}). Because the spike label is relative to the past 90 days, what counts as a spike drifts with market state. This may relate to the mostly negative 2025 covariate results, but we have not tested it.
+\paragraph{Market state.} The 90-day P90 threshold fell from 434 to 259~\EUR{} during 2025, and price volatility was higher in 2025 than in 2026 (standard deviation 113 versus 77~\EUR; Appendix~\ref{app:prices}). Mid-2024 to early 2025 was a high-volatility period: from June 2024 to February 2025 the monthly standard deviation was 175 to 282~\EUR{}, against 48 to 143 in every earlier training month and 45 to 113 in every month from March 2025 to September 2026. The train/test split (1 January 2025) lies inside this period; in January and February 2025 the monthly standard deviation was 184 and 186~\EUR{}, against 113 for the whole of 2025. The second XGBoost validation fold (2024 H2) falls in it, which is consistent with, but does not explain, its higher validation CRPS. Because the spike label is relative to the past 90 days, what counts as a spike drifts with market state. This may relate to the mostly negative 2025 covariate results, but we have not tested it.
 
-\paragraph{Limitations.} The study covers one market and one target series. All foundation models are used zero-shot; fine-tuning might change the comparison. Publication deadlines are latest-allowed times rather than observed publication times, and their application to Switzerland is assumed. Values may have been revised after first publication, and only the stored versions are used. \cfg{known\_future} bundles calendar features with the German forecasts, so their effects cannot be separated. The covariate contrasts are not corrected for multiplicity. The 24\,h strata differ in time of day and base rate, so differences between strata are not attributable to forecast availability alone. The XGBoost search hit the tree cap for 1\,h with all features.
+\paragraph{Limitations.} The study covers one market and one target series. All foundation models are used zero-shot; fine-tuning might change the comparison. Publication deadlines are latest-allowed times rather than observed publication times, and their application to Switzerland is assumed. Values may have been revised after first publication, and only the stored versions are used; in particular, whether intraday updates overwrite the stored SMARD day-ahead forecasts was not systematically verified, and we assume that the first-published version is stored. \cfg{known\_future} bundles calendar features with the German forecasts, so their effects cannot be separated. The covariate contrasts are not corrected for multiplicity. The 24\,h strata differ in time of day and base rate, so differences between strata are not attributable to forecast availability alone. The XGBoost search hit the tree cap for 1\,h with all features.
 
 \section{Conclusion}
-Under a strict publication-time rule and with XGBoost tuned on training data only, zero-shot Timestral and Chronos-2 give better probabilistic forecasts of the Swiss aFRR up-regulation price than both tuned and default XGBoost in every horizon and test year, with near-nominal intervals and no training. Their advantage in ranking spikes is consistent in direction but small and not robust across years and block lengths. German day-ahead forecasts do not reliably help these models; past observations help Timestral-209M slightly.
+Under a strict publication-time rule and with XGBoost tuned on training data only, zero-shot Timestral and Chronos-2 give better probabilistic forecasts of the Swiss aFRR up-regulation price than both tuned and default XGBoost in every horizon and test period, with near-nominal intervals and no training. Their advantage in ranking spikes is consistent in direction but small and not robust across test periods and block lengths. German day-ahead forecasts do not reliably help these models; past observations help Timestral-209M slightly.
 
-\section*{Data and code availability}
-Code, the analysis plan, the deviation log and the scripts that rebuild the dataset from the original sources and every table and figure of this paper are in the public repository [URL to be added]. No data files or predictions are redistributed; the dataset is rebuilt from ENTSO-E and SMARD under their CC BY 4.0 licences. Models: Timestral-209M and Timestral-28M (Mistral AI, Modified MIT License), Chronos-2 (Amazon, Apache-2.0), TimesFM~2.5 200M (Google, Apache-2.0), XGBoost (Apache-2.0); weights are loaded at pinned revisions.
+\section*{Data availability and reproducibility}
+Code, the analysis plan, the deviation log, the model list with pinned revisions (\texttt{MODELS.md}) and the results are in the public repository [URL to be added]. The repository releases, under \texttt{results/final/}, the saved test-period predictions of every model configuration (21 quantiles and the spike probability per origin and horizon, with the observed target price, label, gap flag and stratum; 14 files, 95\,MB) and all aggregated result files. They derive only from the ENTSO-E and SMARD data of Section~\ref{sec:data} and are released under CC BY 4.0 with the attribution and the list of changes in the data README (\texttt{results/final/README.md}). The input dataset itself is not redistributed; it is rebuilt from the sources. Reproduction has two levels.
+
+\emph{(i) From the saved predictions.} One command, \texttt{python -m tsenergy.rebuild --jobs 8}, checks the prediction files against their SHA-256 checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences, verifies that every released result file is reproduced, and rebuilds all tables and figures of this paper. It took 10 minutes (602\,s wall time, of which 3\,s for the tables and figures) on an Apple M1 Max with 8 parallel jobs; all 23 recomputed result files were identical to the released ones. Two inputs are copied rather than recomputed: the measured CPU times, and the price statistics of Appendix~\ref{app:prices}, which need the full 15-minute price series.
+
+\emph{(ii) Full rerun.} The dataset is rebuilt from the sources with \texttt{python -m tsenergy.build --from-scratch} (requires an ENTSO-E API token; its duration was not logged); baselines and XGBoost (leakage check, tuning, predictions) with \texttt{python -m tsenergy.step15 run} (1.6\,h in our run); the foundation models with \texttt{python -m tsenergy.fm\_run run --batch 1} and \texttt{--batch 2} in the separate model environment, with the weights at the pinned revisions (about 11.7\,h and 13.4\,h on 8 CPU threads in our run); and the evaluation with \texttt{python -m tsenergy.final\_eval}, \texttt{tsenergy.step17}, \texttt{tsenergy.step18} and \texttt{tsenergy.step20} (about 4, 3, 4 and 1 minutes), followed by \texttt{python paper/make\_figures.py}.
+
+Models: Timestral-209M and Timestral-28M (Mistral AI, Modified MIT License), Chronos-2 (Amazon, Apache-2.0), TimesFM~2.5 200M (Google, Apache-2.0), XGBoost (Apache-2.0).
 
 \section*{Use of AI tools}
 \input{ai_statement}
@@ -193,30 +185,29 @@ Code, the analysis plan, the deviation log and the scripts that rebuild the data
 \appendix
 \section{Real-time sensitivity}
 \label{app:realtime}
-Prices and past observations are available up to and including the interval that ends at $T$ (1\,h only; \cfg{none} configurations of the foundation models). Paired differences are against XGBoost re-tuned with the same procedure on the real-time inputs; a separate Holm family of the four foundation configurations. No default real-time XGBoost was run.
+Prices and past observations are available up to and including the interval that ends at $T$ (1\,h only; \cfg{none} configurations of the foundation models). Paired differences are against XGBoost re-tuned with the same procedure on the real-time inputs, with a separate Holm family of the four foundation configurations (Table~\ref{tab:realtime}). No default real-time XGBoost was run. With 7-day blocks the results are unchanged except that Chronos-2 PR-AUC in 2025 becomes Holm-significant ($p_{\text{Holm}}=0.048$).
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{Real-time sensitivity at 1\,h. $\Delta$: configuration minus re-tuned real-time XGBoost, 1-day blocks, Holm $p$ in parentheses.}
+\label{tab:realtime}
 \begin{adjustbox}{max width=\textwidth}
 \input{generated/tab_app_realtime}
 \end{adjustbox}
 \end{table}
 
-With 7-day blocks the real-time results are unchanged except that Chronos-2 PR-AUC in 2025 becomes Holm-significant ($p_{\text{Holm}}=0.048$).
-
 \section{Block length and comparison with each XGBoost model}
 \label{app:7d}
 Table~\ref{tab:sigcounts} counts, among the eight Timestral and Chronos-2 configurations, those significant against both XGBoost models, against tuned and against default XGBoost (Holm), with 1-day and 7-day blocks. Tables~\ref{tab:vstuned} and~\ref{tab:vsdefault} give the differences with Holm $p$-values for both block lengths. The comparison against default XGBoost is a post hoc addition (deviation entry 15).
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{Number of the eight Timestral and Chronos-2 configurations with Holm $p<0.05$, all origins.}
 \label{tab:sigcounts}
 \input{generated/tab_app_sigcounts}
 \end{table}
 
-\begin{table}[p]
+\begin{table}[H]
 \centering
 \caption{Differences against tuned XGBoost (all features), all origins; Holm $p$ with 1-day / 7-day blocks (raw $p$ for default XGBoost).}
 \label{tab:vstuned}
@@ -225,7 +216,7 @@ Table~\ref{tab:sigcounts} counts, among the eight Timestral and Chronos-2 config
 \end{adjustbox}
 \end{table}
 
-\begin{table}[p]
+\begin{table}[H]
 \centering
 \caption{Differences against default XGBoost (all features), all origins (post hoc); Holm $p$ with 1-day / 7-day blocks (raw $p$ for tuned XGBoost).}
 \label{tab:vsdefault}
@@ -236,9 +227,12 @@ Table~\ref{tab:sigcounts} counts, among the eight Timestral and Chronos-2 config
 
 \section{Precision at the top 5 and 10 percent}
 \label{app:precision}
-\begin{table}[h]
+Table~\ref{tab:precision} gives the precision among the 5\,\% and 10\,\% of origins with the highest spike probability; ties at the cut-off are counted at their expected precision under random tie-breaking, as pre-specified. Against tuned XGBoost (Holm, 1-day blocks), the number of the eight Timestral and Chronos-2 configurations with significantly higher precision at the top 5\,\% and 10\,\% is 0 and 0 at 1\,h 2025 (where only three of the eight point estimates at the top 5\,\% are higher), 6 and 1 at 1\,h 2026, 8 and 3 at 24\,h 2025, and 1 and 0 at 24\,h 2026. With 7-day blocks the counts are 0 and 0, 1 and 1, 2 and 2, and 0 and 0.
+
+\begin{table}[H]
 \centering
 \caption{Precision among the top 5\,\% and 10\,\% of origins by spike probability, all origins. $^{\mathrm{t}}$: Holm $p<0.05$ against tuned XGBoost, 1-day blocks.}
+\label{tab:precision}
 \begin{adjustbox}{max width=\textwidth}
 \input{generated/tab_app_precision}
 \end{adjustbox}
@@ -248,26 +242,49 @@ Table~\ref{tab:sigcounts} counts, among the eight Timestral and Chronos-2 config
 \label{app:nogap}
 Recomputing all metrics without targets whose price was a gap leaves all conclusions unchanged (Table~\ref{tab:nogap}). Counts without gap targets: \input{generated/txt_nogap_counts}
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{Eight Timestral and Chronos-2 configurations against tuned XGBoost with and without gap targets, 1-day blocks: number with Holm $p<0.05$ and number with a point estimate in the favourable direction.}
 \label{tab:nogap}
 \input{generated/tab_app_nogap}
 \end{table}
 
-\section{Covariate contrasts with intervals}
-\label{app:contrasts}
-Configuration minus \cfg{none}, all origins, with 1-day and 7-day block intervals and raw $p$-values (post hoc, deviation entry 16). The stratum-level contrasts of Table~\ref{tab:contrasts}(b) are in the result files of step 17.
+\section{Results at 24\,h by stratum}
+\label{app:strata}
+Table~\ref{tab:strata} reports PR-AUC and CRPS at 24\,h separately for the published and not-published strata (Section~\ref{sec:task}), with the number of origins, spikes and the base rate per stratum and test period.
 
-{\small\input{generated/tab_app_contrasts_full}}
+\begin{table}[H]
+\centering
+\caption{24\,h results by stratum (published: German day-ahead forecasts for the target available at $T$). Point estimates, 1-day blocks; markers as in Table~\ref{tab:main1h} (Holm families within each stratum).}
+\label{tab:strata}
+\begin{adjustbox}{max width=\textwidth}
+\input{generated/tab_strata}
+\end{adjustbox}
+\end{table}
+
+\section{Covariate contrasts}
+\label{app:contrasts}
+Table~\ref{tab:contrasts} summarises the within-family contrasts (Section~\ref{sec:cov}). Tables~\ref{tab:contrfull_1h_test_a} to~\ref{tab:contrfull_24h_test_b} give the all-origin contrasts with 1-day and 7-day block intervals and raw $p$-values (post hoc, deviation entry 16), including precision at the top 5\,\% and 10\,\%; $p=0.000$ means $p<0.002$.
+
+\begin{table}[H]
+\centering
+\caption{Within-family covariate contrasts (configuration minus \cfg{none}), point estimates. (a) All origins (post hoc, deviation entry 16). (b) 24\,h by stratum, \cfg{known\_future} minus \cfg{none} (post hoc, entry 15). $^{*}$ raw bootstrap $p<0.05$ with 1-day blocks; $^{\dag}$ with 7-day blocks. No multiplicity correction. CRPS in \EUR; negative CRPS and Brier, positive PR-AUC differences favour the covariates. Intervals for (a) in Tables~\ref{tab:contrfull_1h_test_a} to~\ref{tab:contrfull_24h_test_b}; intervals for (b) in the step-17 result files.}
+\label{tab:contrasts}
+\begin{adjustbox}{max width=\textwidth}
+\input{generated/tab_contrasts}
+\end{adjustbox}
+\end{table}
+
+\input{generated/tab_app_contrasts_full}
 
 \section{Exploratory difference-in-differences}
 \label{app:did}
-Exploratory and post hoc (deviation entry 15), without test or correction: at 24\,h, (\cfg{known\_future} $-$ \cfg{none} in the published stratum) $-$ (\cfg{known\_future} $-$ \cfg{none} in the not-published stratum), with a paired day-block bootstrap that resamples target days jointly across both strata.
+Exploratory and post hoc (deviation entry 15), without test or correction: at 24\,h, (\cfg{known\_future} $-$ \cfg{none} in the published stratum) $-$ (\cfg{known\_future} $-$ \cfg{none} in the not-published stratum), with a paired day-block bootstrap that resamples target days jointly across both strata (Table~\ref{tab:did}).
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{Exploratory difference-in-differences at 24\,h. Stratum differences with 1-day block intervals; DiD with 1-day and 7-day block intervals.}
+\label{tab:did}
 \begin{adjustbox}{max width=\textwidth}
 \input{generated/tab_app_did}
 \end{adjustbox}
@@ -275,29 +292,53 @@ Exploratory and post hoc (deviation entry 15), without test or correction: at 24
 
 \section{TimesFM 2.5}
 \label{app:timesfm}
-TimesFM~2.5 returns deciles. The levels 0.15, \dots, 0.85 are linear interpolations between neighbouring deciles; the 0.01, 0.05, 0.95 and 0.99 quantiles are extrapolated from the outer deciles as fixed in the analysis plan. Its 5--95\,\% and 98\,\% coverage and its spike probabilities therefore rely on extrapolated tails; its 98\,\% coverage is well below nominal (Figure~\ref{fig:rel}). It is kept in the Holm families as pre-specified.
+TimesFM~2.5 returns deciles. The levels 0.15, \dots, 0.85 are linear interpolations between neighbouring deciles; the 0.01, 0.05, 0.95 and 0.99 quantiles are extrapolated from the outer deciles as fixed in the analysis plan. Its 5--95\,\% and 98\,\% coverage and its spike probabilities therefore rely on extrapolated tails; its 98\,\% coverage is well below nominal (Table~\ref{tab:timesfm}, Figure~\ref{fig:rel}). It is kept in the Holm families as pre-specified; its paired differences against both XGBoost models are in Tables~\ref{tab:vstuned} and~\ref{tab:vsdefault}.
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{TimesFM~2.5 (\cfg{none}), all origins.}
+\label{tab:timesfm}
 \input{generated/tab_app_timesfm}
 \end{table}
 
-\section{Test-period price statistics}
+\section{Price statistics}
 \label{app:prices}
-Statistics of the target series over all 15-minute intervals (gaps filled with 0, months in UTC), with a row per period excluding gaps (post hoc, deviation entry 15).
+Statistics of the target series over all 15-minute intervals (gaps filled with 0, months in UTC), with a row per period excluding gaps: test periods in Table~\ref{tab:prices} (post hoc, deviation entry 15) and the training period in Table~\ref{tab:prices_train} (post hoc, deviation entry 17).
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \caption{Swiss aFRR up-regulation price (\EUR) in the test periods.}
+\label{tab:prices}
 \begin{adjustbox}{max width=\textwidth}
 \input{generated/tab_app_prices}
 \end{adjustbox}
 \end{table}
 
+\begin{table}[H]
+\centering
+\caption{Swiss aFRR up-regulation price (\EUR) in the training period (2023--2024).}
+\label{tab:prices_train}
+\begin{adjustbox}{max width=\textwidth}
+\input{generated/tab_app_prices_train}
+\end{adjustbox}
+\end{table}
+
+\section{Model revisions}
+\label{app:models}
+Foundation-model weights are loaded offline from the Hugging Face repositories at the commits in Table~\ref{tab:models}, identical to \texttt{MODELS.md} and \texttt{configs/fm\_models.json} in the repository (the table is generated from \texttt{MODELS.md} and checked against the configuration file). Code versions: timestral 1.0.0 (git \texttt{a534bdb}), chronos-forecasting 2.3.2, timesfm 3.0.2 (git \texttt{e51928e}; TimesFM~2.5 code path only), torch 2.15.0, transformers 5.22.2, xgboost 3.4.2.
+
+\begin{table}[H]
+\centering
+\caption{Pinned model revisions.}
+\label{tab:models}
+\begin{adjustbox}{max width=\textwidth}
+\input{generated/tab_app_models}
+\end{adjustbox}
+\end{table}
+
 \section{Deviations from the analysis plan}
 \label{app:deviations}
-The analysis plan is not edited after its first commit; every deviation or clarification is recorded with date, section and reason in the public file \texttt{DEVIATIONS.md}. Summary of the 16 entries:
+The analysis plan is not edited after its first commit; every deviation or clarification is recorded with date, section and reason in the public file \texttt{DEVIATIONS.md}. Summary of the 17 entries:
 \begin{enumerate}\itemsep 1pt
 \item Clarification of the 24\,h strata: origins at 00:00 local on the three autumn clock-change Sundays (2023--2025) are in the published stratum under the stated rule.
 \item Records the plan requires in the private working log are made in the public deviation log instead.
@@ -315,6 +356,7 @@ The analysis plan is not edited after its first commit; every deviation or clari
 \item Note on the automatic stop and restart of the first foundation-model batch; no setting changed.
 \item Post hoc, requested in review: comparison against default XGBoost, test-period price statistics, exploratory difference-in-differences.
 \item Post hoc, requested in review: overall within-family covariate contrasts.
+\item Post hoc, requested in review: training-period price statistics (monthly) and the standard deviation over fixed windows.
 \end{enumerate}
 
 In an earlier exploration on a different version of the data, Timestral's interval coverage dropped when covariates were missing; this was not reproduced here, and the covariate sets of the two studies differ.

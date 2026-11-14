@@ -1,0 +1,15 @@
+{
+ "tuned_reproduction": {
+  "n_old_rows": 4864,
+  "n_missing_in_new": 0,
+  "max_abs_diff": {
+   "estimate": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "p_boot": 0.0,
+   "p_holm": 0.0
+  },
+  "pass": true
+ },
+ "a3_families_complete": true
+}

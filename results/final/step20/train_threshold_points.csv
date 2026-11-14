@@ -1,0 +1,4 @@
+period,position,target_start,threshold
+train,start,2023-01-01 00:00:00+00:00,545.7230000000001
+train,middle,2024-01-01 12:00:00+00:00,200.93900000000005
+train,end,2024-12-31 23:45:00+00:00,433.841

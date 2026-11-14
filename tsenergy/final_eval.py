@@ -154,6 +154,16 @@ def run(results=None, out=None, n_jobs=1, log=print, require_complete=True):
     rt = E.xgb_wall(json.loads((results / "runtime.json").read_text()))
     rt.update(E.fm_runtime(reps))
     (out / "runtime_all.json").write_text(json.dumps(rt, indent=1, default=str))
+    write_outputs(rows, diffs, rt, out)
+    rep = step15_reproduction(rows, diffs, results)
+    (out / "step15_reproduction.json").write_text(json.dumps(rep, indent=1))
+    log(f"final_eval written to {out}; step-15 reproduction pass={rep['pass']}")
+    assert rep["pass"], f"step-15 numbers not reproduced: {rep}"
+    return rows, diffs
+
+
+def write_outputs(rows, diffs, rt, out):
+    """Main tables, Holm and reliability summaries of the joint evaluation."""
     tables = {"main_table": {}, "main_table_nogap": {"subset": "nogap"}, "main_table_7d_blocks": {"block": "7d"},
               "main_table_24h_published": {"stratum": "published"},
               "main_table_24h_not_published": {"stratum": "not_published"}}
@@ -170,11 +180,6 @@ def run(results=None, out=None, n_jobs=1, log=print, require_complete=True):
     rel = {"reliability": {}, "reliability_7d_blocks": {"block": "7d"}, "reliability_nogap": {"subset": "nogap"}}
     for name, kw in rel.items():
         (out / f"{name}.md").write_text(reliability_markdown(rows, **kw))
-    rep = step15_reproduction(rows, diffs, results)
-    (out / "step15_reproduction.json").write_text(json.dumps(rep, indent=1))
-    log(f"final_eval written to {out}; step-15 reproduction pass={rep['pass']}")
-    assert rep["pass"], f"step-15 numbers not reproduced: {rep}"
-    return rows, diffs
 
 
 if __name__ == "__main__":

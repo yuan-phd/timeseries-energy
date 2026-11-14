@@ -1,0 +1,27 @@
+{
+ "metrics": {
+  "n_old_rows": 5280,
+  "n_missing_in_new": 0,
+  "max_abs_diff": {
+   "estimate": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "n": 0.0,
+   "n_spikes": 0.0,
+   "base_rate": 0.0
+  },
+  "pass": true
+ },
+ "paired_diffs": {
+  "n_old_rows": 4256,
+  "n_missing_in_new": 0,
+  "max_abs_diff": {
+   "estimate": 0.0,
+   "ci_lo": 0.0,
+   "ci_hi": 0.0,
+   "p_boot": 0.0
+  },
+  "pass": true
+ },
+ "pass": true
+}
