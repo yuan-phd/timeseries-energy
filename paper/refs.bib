@@ -1,0 +1,402 @@
+% refs.bib -- every entry below was checked against its source on 2026-11-14.
+% See paper/references_check.md for what was confirmed and where.
+
+% ---------------------------------------------------------------------------
+% Foundation models
+% ---------------------------------------------------------------------------
+
+@misc{petralia2026timestral,
+  title         = {Timestral},
+  author        = {Petralia, Adrien and Gavaudan, Alexandre and Joosen, Artjom and Goffinet, Etienne and Kurle, Richard and Ouahidi, Yassine El and others},
+  year          = {2026},
+  eprint        = {2610.37585},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.AI},
+  doi           = {10.48550/arXiv.2610.37585},
+  url           = {https://arxiv.org/abs/2610.37585},
+  note          = {Technical report, v1 submitted 27 October 2026}
+}
+
+@misc{mistral2026timestral,
+  author       = {{Mistral AI}},
+  title        = {Introducing {Timestral}},
+  year         = {2026},
+  month        = oct,
+  howpublished = {Mistral AI news, 15 October 2026},
+  url          = {https://mistral.ai/news/timestral/},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{timestral2026card209m,
+  author       = {{Mistral AI}},
+  title        = {{Timestral-209M} model card},
+  year         = {2026},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/mistralai/Timestral-209M},
+  note         = {Modified MIT license. Accessed 2026-11-14}
+}
+
+@misc{timestral2026card28m,
+  author       = {{Mistral AI}},
+  title        = {{Timestral-28M} model card},
+  year         = {2026},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/mistralai/Timestral-28M},
+  note         = {Modified MIT license. Accessed 2026-11-14}
+}
+
+@misc{timestral2026code,
+  author       = {{Mistral AI}},
+  title        = {timestral: inference code for the {Timestral} time-series foundation models},
+  year         = {2026},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/mistralai/timestral},
+  note         = {Apache-2.0 (code). Accessed 2026-11-14}
+}
+
+@misc{ansari2025chronos2,
+  title         = {{Chronos-2}: From Univariate to Universal Forecasting},
+  author        = {Ansari, Abdul Fatir and Shchur, Oleksandr and K{\"u}ken, Jaris and Auer, Andreas and Han, Boran and Mercado, Pedro and Rangapuram, Syama Sundar and Shen, Huibin and Stella, Lorenzo and Zhang, Xiyuan and Goswami, Mononito and Kapoor, Shubham and Maddix, Danielle C. and Guerron, Pablo and Hu, Tony and Yin, Junming and Erickson, Nick and Desai, Prateek Mutalik and Wang, Hao and Rangwala, Huzefa and Karypis, George and Wang, Yuyang and Bohlke-Schneider, Michael},
+  year          = {2025},
+  eprint        = {2510.15821},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2510.15821},
+  url           = {https://arxiv.org/abs/2510.15821}
+}
+
+@misc{chronos2card,
+  author       = {{Amazon}},
+  title        = {{Chronos-2} model card},
+  year         = {2025},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/amazon/chronos-2},
+  note         = {Apache-2.0 license. Accessed 2026-11-14}
+}
+
+@article{ansari2024chronos,
+  title   = {{Chronos}: Learning the Language of Time Series},
+  author  = {Ansari, Abdul Fatir and Stella, Lorenzo and Turkmen, Ali Caner and Zhang, Xiyuan and Mercado, Pedro and Shen, Huibin and Shchur, Oleksandr and Rangapuram, Syama Sundar and Arango, Sebastian Pineda and Kapoor, Shubham and Zschiegner, Jasper and Maddix, Danielle C. and Wang, Hao and Mahoney, Michael W. and Torkkola, Kari and Wilson, Andrew Gordon and Bohlke-Schneider, Michael and Wang, Yuyang},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2024},
+  url     = {https://openreview.net/forum?id=gerNCVqqtR},
+  note    = {arXiv:2403.07815}
+}
+
+@inproceedings{das2024timesfm,
+  title     = {A decoder-only foundation model for time-series forecasting},
+  author    = {Das, Abhimanyu and Kong, Weihao and Sen, Rajat and Zhou, Yichen},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {10148--10167},
+  publisher = {PMLR},
+  year      = {2024},
+  url       = {https://proceedings.mlr.press/v235/das24c.html},
+  note      = {arXiv:2310.10688}
+}
+
+@misc{timesfm25card,
+  author       = {{Google Research}},
+  title        = {{TimesFM} 2.5 (timesfm-2.5-200m-pytorch) model card},
+  year         = {2025},
+  howpublished = {Hugging Face},
+  url          = {https://huggingface.co/google/timesfm-2.5-200m-pytorch},
+  note         = {Apache-2.0 license. Accessed 2026-11-14}
+}
+
+% ---------------------------------------------------------------------------
+% Baseline
+% ---------------------------------------------------------------------------
+
+@inproceedings{chen2016xgboost,
+  title     = {{XGBoost}: A Scalable Tree Boosting System},
+  author    = {Chen, Tianqi and Guestrin, Carlos},
+  booktitle = {Proceedings of the 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  series    = {KDD '16},
+  pages     = {785--794},
+  publisher = {ACM},
+  address   = {New York, NY, USA},
+  year      = {2016},
+  doi       = {10.1145/2939672.2939785}
+}
+
+% ---------------------------------------------------------------------------
+% Scoring rules and evaluation
+% ---------------------------------------------------------------------------
+
+@article{gneiting2007scoring,
+  title   = {Strictly Proper Scoring Rules, Prediction, and Estimation},
+  author  = {Gneiting, Tilmann and Raftery, Adrian E.},
+  journal = {Journal of the American Statistical Association},
+  volume  = {102},
+  number  = {477},
+  pages   = {359--378},
+  year    = {2007},
+  doi     = {10.1198/016214506000001437}
+}
+
+@article{matheson1976scoring,
+  title   = {Scoring Rules for Continuous Probability Distributions},
+  author  = {Matheson, James E. and Winkler, Robert L.},
+  journal = {Management Science},
+  volume  = {22},
+  number  = {10},
+  pages   = {1087--1096},
+  year    = {1976},
+  doi     = {10.1287/mnsc.22.10.1087}
+}
+
+@article{gneiting2014probabilistic,
+  title   = {Probabilistic Forecasting},
+  author  = {Gneiting, Tilmann and Katzfuss, Matthias},
+  journal = {Annual Review of Statistics and Its Application},
+  volume  = {1},
+  number  = {1},
+  pages   = {125--151},
+  year    = {2014},
+  doi     = {10.1146/annurev-statistics-062713-085831}
+}
+
+@article{brier1950,
+  title   = {Verification of Forecasts Expressed in Terms of Probability},
+  author  = {Brier, Glenn W.},
+  journal = {Monthly Weather Review},
+  volume  = {78},
+  number  = {1},
+  pages   = {1--3},
+  year    = {1950},
+  doi     = {10.1175/1520-0493(1950)078<0001:VOFEIT>2.0.CO;2}
+}
+
+@article{saito2015pr,
+  title   = {The Precision-Recall Plot Is More Informative than the {ROC} Plot When Evaluating Binary Classifiers on Imbalanced Datasets},
+  author  = {Saito, Takaya and Rehmsmeier, Marc},
+  journal = {PLOS ONE},
+  volume  = {10},
+  number  = {3},
+  pages   = {e0118432},
+  year    = {2015},
+  doi     = {10.1371/journal.pone.0118432}
+}
+
+@inproceedings{davis2006pr,
+  title     = {The Relationship Between Precision-Recall and {ROC} Curves},
+  author    = {Davis, Jesse and Goadrich, Mark},
+  booktitle = {Proceedings of the 23rd International Conference on Machine Learning},
+  series    = {ICML '06},
+  pages     = {233--240},
+  publisher = {ACM},
+  year      = {2006},
+  doi       = {10.1145/1143844.1143874}
+}
+
+% ---------------------------------------------------------------------------
+% Multiple testing and bootstrap
+% ---------------------------------------------------------------------------
+
+% Confirmed via Wikipedia reference list and bibliographic indexes; the JSTOR
+% landing page did not render for automated access (see references_check.md).
+@article{holm1979,
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  author  = {Holm, Sture},
+  journal = {Scandinavian Journal of Statistics},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70},
+  year    = {1979},
+  url     = {https://www.jstor.org/stable/4615733}
+}
+
+@article{kunsch1989,
+  title   = {The Jackknife and the Bootstrap for General Stationary Observations},
+  author  = {K{\"u}nsch, Hans R.},
+  journal = {The Annals of Statistics},
+  volume  = {17},
+  number  = {3},
+  pages   = {1217--1241},
+  year    = {1989},
+  doi     = {10.1214/aos/1176347265}
+}
+
+@article{politis1994stationary,
+  title   = {The Stationary Bootstrap},
+  author  = {Politis, Dimitris N. and Romano, Joseph P.},
+  journal = {Journal of the American Statistical Association},
+  volume  = {89},
+  number  = {428},
+  pages   = {1303--1313},
+  year    = {1994},
+  doi     = {10.1080/01621459.1994.10476870}
+}
+
+% ---------------------------------------------------------------------------
+% Related work: time-series foundation models (arXiv ids supplied for checking)
+% ---------------------------------------------------------------------------
+
+@misc{kaljevic2026load,
+  title         = {Benchmarking Time Series Foundation Models for Load Forecasting Under Covariate Uncertainty},
+  author        = {Kaljevic, Tomas and Arzola, Ivan and Zhang, Yu},
+  year          = {2026},
+  eprint        = {2610.07232},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2610.07232},
+  url           = {https://arxiv.org/abs/2610.07232},
+  note          = {Accepted to the 2027 IEEE PES Grid Edge Conference \& Expo}
+}
+
+@misc{won2026attenuated,
+  title         = {Attenuated in-context identification in time-series foundation models: diagnosis under counterfactual inputs and repair by synthetic forced-system fine-tuning},
+  author        = {Won, Hong-In},
+  year          = {2026},
+  eprint        = {2610.08118},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2610.08118},
+  url           = {https://arxiv.org/abs/2610.08118}
+}
+
+@misc{tang2026sift,
+  title         = {{SIFT}: Enhancing Time Series Foundation Models via Semantic Invariance and Structural Fidelity Fine-Tuning},
+  author        = {Tang, Yi and Zhang, Tengxue and Shu, Yang and Guo, Chenjuan and Sun, Chenchen and An, Yisheng},
+  year          = {2026},
+  eprint        = {2609.32676},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2609.32676},
+  url           = {https://arxiv.org/abs/2609.32676}
+}
+
+@misc{liu2025plasticity,
+  title         = {Evaluating Temporal Plasticity in Foundation Time Series Models for Incremental Fine-tuning},
+  author        = {Liu, Jia and Jinguo, Cheng and Fang, Xia and Ma, Zhenyuan and Wu, Yuankai},
+  year          = {2025},
+  eprint        = {2504.14677},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2504.14677},
+  url           = {https://arxiv.org/abs/2504.14677},
+  note          = {Accepted at IJCNN 2025}
+}
+
+% ---------------------------------------------------------------------------
+% Related work: balancing / imbalance price forecasting
+% ---------------------------------------------------------------------------
+
+@article{narajewski2022imbalance,
+  title   = {Probabilistic Forecasting of {German} Electricity Imbalance Prices},
+  author  = {Narajewski, Micha{\l}},
+  journal = {Energies},
+  volume  = {15},
+  number  = {14},
+  pages   = {4976},
+  year    = {2022},
+  doi     = {10.3390/en15144976},
+  note    = {arXiv:2205.11439}
+}
+
+@inproceedings{dumas2019imbalance,
+  title     = {Probabilistic Forecasting of Imbalance Prices in the {Belgian} Context},
+  author    = {Dumas, Jonathan and Boukas, Ioannis and de Villena, Miguel Manuel and Mathieu, S{\'e}bastien and Corn{\'e}lusse, Bertrand},
+  booktitle = {2019 16th International Conference on the European Energy Market (EEM)},
+  pages     = {1--7},
+  publisher = {IEEE},
+  year      = {2019},
+  doi       = {10.1109/EEM.2019.8916375},
+  note      = {arXiv:2106.07361}
+}
+
+@article{bottieau2020imbalance,
+  title   = {Very-Short-Term Probabilistic Forecasting for a Risk-Aware Participation in the Single Price Imbalance Settlement},
+  author  = {Bottieau, Jeremie and Hubert, Louis and De Gr{\`e}ve, Zacharie and Vall{\'e}e, Fran{\c{c}}ois and Toubeau, Jean-Fran{\c{c}}ois},
+  journal = {IEEE Transactions on Power Systems},
+  volume  = {35},
+  number  = {2},
+  pages   = {1218--1230},
+  year    = {2020},
+  doi     = {10.1109/TPWRS.2019.2940756}
+}
+
+@article{klaeboe2015balancing,
+  title   = {Benchmarking time series based forecasting models for electricity balancing market prices},
+  author  = {Kl{\ae}boe, Gro and Eriksrud, Anders Lund and Fleten, Stein-Erik},
+  journal = {Energy Systems},
+  volume  = {6},
+  number  = {1},
+  pages   = {43--61},
+  year    = {2015},
+  doi     = {10.1007/s12667-013-0103-3}
+}
+
+@misc{yu2026marketrule,
+  title         = {A Market-Rule-Informed Neural Network for Efficient Imbalance Electricity Price Forecasting},
+  author        = {Yu, Runyao and Lin, Julia and Bunn, Derek W. and Stiasny, Jochen and Wang, Wentao and Chen, Yujie and Esterl, Tara and Palensky, Peter and Cremer, Jochen L.},
+  year          = {2026},
+  eprint        = {2605.09061},
+  archiveprefix = {arXiv},
+  primaryclass  = {cs.LG},
+  doi           = {10.48550/arXiv.2605.09061},
+  url           = {https://arxiv.org/abs/2605.09061}
+}
+
+% ---------------------------------------------------------------------------
+% Data sources, regulation, licence
+% ---------------------------------------------------------------------------
+
+@misc{entsoe_tp,
+  author       = {{ENTSO-E}},
+  title        = {{ENTSO-E Transparency Platform}},
+  howpublished = {Online platform},
+  url          = {https://transparency.entsoe.eu/},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{entsoe_terms,
+  author       = {{ENTSO-E}},
+  title        = {{General Terms and Conditions for the use of the {ENTSO-E} Transparency Platform}},
+  year         = {2023},
+  howpublished = {Approved by the ENTSO-E Market Committee on 29 March 2023, applicable as from 1 November 2023},
+  url          = {https://transparencyplatform.zendesk.com/hc/en-us/article_attachments/40921869376401},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{entsoe_reuse,
+  author       = {{ENTSO-E}},
+  title        = {{List of Data Available for Free Re-use}},
+  year         = {2023},
+  howpublished = {Last modified 18 October 2023},
+  url          = {https://transparencyplatform.zendesk.com/hc/en-us/article_attachments/40921869379729},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{smard,
+  author       = {{Bundesnetzagentur}},
+  title        = {{SMARD -- Strom- und Gasmarktdaten}},
+  howpublished = {Bundesnetzagentur \textbar{} SMARD.de},
+  url          = {https://www.smard.de/},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{smard_datause,
+  author       = {{Bundesnetzagentur}},
+  title        = {{SMARD \textbar{} Data use}},
+  howpublished = {Bundesnetzagentur \textbar{} SMARD.de},
+  url          = {https://www.smard.de/en/datennutzung},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{reg5432013,
+  author       = {{European Commission}},
+  title        = {{Commission Regulation ({EU}) No 543/2013 of 14 June 2013 on submission and publication of data in electricity markets and amending Annex {I} to Regulation ({EC}) No 714/2009 of the European Parliament and of the Council}},
+  year         = {2013},
+  url          = {https://eur-lex.europa.eu/eli/reg/2013/543/oj},
+  note         = {Accessed 2026-11-14}
+}
+
+@misc{ccby40,
+  author       = {{Creative Commons}},
+  title        = {{Attribution 4.0 International ({CC BY} 4.0)}},
+  url          = {https://creativecommons.org/licenses/by/4.0/},
+  note         = {Accessed 2026-11-14}
+}

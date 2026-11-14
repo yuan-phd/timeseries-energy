@@ -1,0 +1,24 @@
+\begin{tabular}{ll rrrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{2025 publ.} & \multicolumn{2}{c}{2025 not publ.} & \multicolumn{2}{c}{2026 publ.} & \multicolumn{2}{c}{2026 not publ.} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
+ & & PR-AUC & CRPS & PR-AUC & CRPS & PR-AUC & CRPS & PR-AUC & CRPS \\
+\midrule
+\multicolumn{2}{l}{Origins / spikes} & \multicolumn{2}{c}{2,190 / 180} & \multicolumn{2}{c}{6,570 / 588} & \multicolumn{2}{c}{1,637 / 331} & \multicolumn{2}{c}{4,915 / 559} \\
+\multicolumn{2}{l}{Base rate} & \multicolumn{2}{c}{0.082} & \multicolumn{2}{c}{0.089} & \multicolumn{2}{c}{0.202} & \multicolumn{2}{c}{0.114} \\
+\midrule
+Climatology & -- & 0.099 & 49.10 & 0.128 & 61.72 & 0.193 & 43.20 & 0.141 & 46.54 \\
+XGBoost tuned & all features & 0.141 & 37.74 & 0.161 & 47.76 & 0.408 & 31.48 & 0.201 & 34.29 \\
+XGBoost default & all features & 0.100 & 38.08 & 0.142 & 45.90 & 0.383 & 31.74 & 0.190 & 34.17 \\
+\addlinespace[2pt]
+Timestral-209M & none & 0.139 & 36.59$^{\mathrm{b}}$ & 0.205$^{\mathrm{b}}$ & 43.84$^{\mathrm{b}}$ & 0.416 & 28.11$^{\mathrm{b}}$ & 0.208 & 31.14$^{\mathrm{b}}$ \\
+Timestral-209M & past\_only & 0.151 & 36.55$^{\mathrm{b}}$ & 0.216$^{\mathrm{b}}$ & 43.49$^{\mathrm{b}}$ & 0.440 & 27.72$^{\mathrm{b}}$ & 0.209 & 30.70$^{\mathrm{b}}$ \\
+Timestral-209M & known\_future & 0.138 & 37.39 & 0.191$^{\mathrm{d}}$ & 44.61$^{\mathrm{b}}$ & 0.452 & 27.69$^{\mathrm{b}}$ & 0.204 & 31.59$^{\mathrm{b}}$ \\
+Timestral-28M & none & 0.139 & 37.24 & 0.185$^{\mathrm{d}}$ & 44.43$^{\mathrm{b}}$ & 0.416 & 28.19$^{\mathrm{b}}$ & 0.214 & 31.53$^{\mathrm{b}}$ \\
+Timestral-28M & known\_future & 0.139 & 37.54 & 0.187$^{\mathrm{d}}$ & 45.06$^{\mathrm{b}}$ & 0.478 & 27.50$^{\mathrm{b}}$ & 0.198 & 32.06$^{\mathrm{b}}$ \\
+Chronos-2 & none & 0.130 & 37.32 & 0.188$^{\mathrm{d}}$ & 44.75$^{\mathrm{b}}$ & 0.428 & 28.11$^{\mathrm{b}}$ & 0.206 & 31.53$^{\mathrm{b}}$ \\
+Chronos-2 & past\_only & 0.144 & 37.92 & 0.199$^{\mathrm{b}}$ & 44.60$^{\mathrm{b}}$ & 0.498$^{\mathrm{d}}$ & 27.80$^{\mathrm{b}}$ & 0.202 & 31.28$^{\mathrm{b}}$ \\
+Chronos-2 & known\_future & 0.150 & 37.88 & 0.183$^{\mathrm{d}}$ & 45.34$^{\mathrm{t}}$ & 0.492$^{\mathrm{d}}$ & 27.69$^{\mathrm{b}}$ & 0.202 & 32.13$^{\mathrm{b}}$ \\
+\textcolor{gray}{TimesFM 2.5} & \textcolor{gray}{none} & \textcolor{gray}{0.112} & \textcolor{gray}{38.87} & \textcolor{gray}{0.161} & \textcolor{gray}{46.37$^{\mathrm{t}}$} & \textcolor{gray}{0.390} & \textcolor{gray}{28.99$^{\mathrm{b}}$} & \textcolor{gray}{0.183} & \textcolor{gray}{33.31$^{\mathrm{b}}$} \\
+\bottomrule
+\end{tabular}
