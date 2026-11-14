@@ -213,4 +213,12 @@ Both sources are CC BY 4.0. Details, verdicts and the attribution texts are in C
 
 ## Observation of SMARD publication (one day)
 
-On 2026-11-11 the author observed on SMARD that the DE-LU day-ahead wind and solar forecast for the next day appeared between 18:09 and 18:30 local time and was unchanged at 20:15. This is a single observation, not a systematic check. Whether intraday updates later overwrite the stored day-ahead values was not systematically verified; the analysis assumes that the first-published version is stored.
+On 2026-11-11 the author polled SMARD (series 123, 3791, 125, region DE-LU, quarter-hour) about every 21 minutes from 15:21 to 20:15 local time and recorded when the forecast for the next delivery day (2026-11-12) appeared. Source: the author's private polling log in the verification workspace (`out/v12_live.log`, `out/v12_live_stats.json` and the snapshot files `data/v12/live/smard_<id>_<UTC stamp>.json`; not part of this repository). SMARD timestamps only, local time (CET) = file save time of the snapshot:
+
+| Snapshot (UTC stamp) | Saved (CET) | Values for 2026-11-12 (123 / 3791 / 125) |
+|---|---|---|
+| 20261111T1709 | 18:09:34–35 | none (0 / 0 / 0 of 96) |
+| 20261111T1729 | 18:30:52 | 96 / 96 / 96 (first snapshot with data) |
+| 20261111T1914 | 20:15:06–07 | 96 / 96 / 96, unchanged versus the first (0 changed values) |
+
+The next-day forecast therefore appeared between 18:09 and 18:30 local time and was unchanged at 20:15. This is a single day, not a systematic check. Whether intraday updates later overwrite the stored day-ahead values was not systematically verified; the analysis assumes that the first-published version is stored.
