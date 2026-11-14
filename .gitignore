@@ -46,3 +46,6 @@ models/
 !results/final/predictions/
 !results/final/predictions/*.parquet
 !results/final/predictions/fm/*.parquet
+
+# arXiv source package (scripts/build_arxiv.sh)
+arxiv_submission.tar.gz
