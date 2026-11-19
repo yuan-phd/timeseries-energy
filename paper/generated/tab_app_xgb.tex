@@ -1,0 +1,9 @@
+\begin{tabular}{l r rrrrr rr l}
+\toprule
+Horizon, inputs & Search no. & \texttt{max\_depth} & \texttt{learning\_rate} & \texttt{min\_child\_weight} & \texttt{subsample} & \texttt{colsample\_bytree} & \texttt{reg\_lambda} & Trees & CV CRPS (fold 1 / 2) \\
+\midrule
+1 h, standard & 20 & 4 & 0.0109 & 27.4 & 0.508 & 0.855 & 1.86 & 4,000 & 26.50 / 79.40 \\
+24 h, standard & 17 & 3 & 0.1890 & 82.1 & 0.574 & 0.984 & 16.01 & 1,157 & 28.76 / 83.78 \\
+1 h, real time & 20 & 4 & 0.0109 & 27.4 & 0.508 & 0.855 & 1.86 & 4,000 & 25.01 / 77.64 \\
+\bottomrule
+\end{tabular}

@@ -3,28 +3,28 @@
 \multicolumn{7}{l}{\textit{(a) All origins}} \\
 Model & Contrast & Metric & 1 h 2025 & 1 h 2026 & 24 h 2025 & 24 h 2026 \\
 \midrule
-Timestral-209M & past\_only $-$ none & CRPS & $-0.29$\makebox[1.1em][l]{$^{*\dag}$} & $-0.40$\makebox[1.1em][l]{$^{*\dag}$} & $-0.27$\makebox[1.1em][l]{$^{*\dag}$} & $-0.43$\makebox[1.1em][l]{$^{*\dag}$} \\
+Timestral-209M & \texttt{past\_only} $-$ \texttt{none} & CRPS & $-0.29$\makebox[1.1em][l]{$^{*\dag}$} & $-0.40$\makebox[1.1em][l]{$^{*\dag}$} & $-0.27$\makebox[1.1em][l]{$^{*\dag}$} & $-0.43$\makebox[1.1em][l]{$^{*\dag}$} \\
  &  & Brier & $-0.0006$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0015$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0007$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0008$\makebox[1.1em][l]{$^{}$} \\
  &  & PR-AUC & $+0.012$\makebox[1.1em][l]{$^{*\dag}$} & $+0.018$\makebox[1.1em][l]{$^{*\dag}$} & $+0.010$\makebox[1.1em][l]{$^{*\dag}$} & $+0.011$\makebox[1.1em][l]{$^{*}$} \\
 \addlinespace[2pt]
-Timestral-209M & known\_future $-$ none & CRPS & $+0.53$\makebox[1.1em][l]{$^{*\dag}$} & $+0.13$\makebox[1.1em][l]{$^{\dag}$} & $+0.78$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{*\dag}$} \\
+Timestral-209M & \texttt{known\_future} $-$ \texttt{none} & CRPS & $+0.53$\makebox[1.1em][l]{$^{*\dag}$} & $+0.13$\makebox[1.1em][l]{$^{\dag}$} & $+0.78$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{*\dag}$} \\
  &  & Brier & $+0.0012$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0001$\makebox[1.1em][l]{$^{}$} & $+0.0013$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0011$\makebox[1.1em][l]{$^{*}$} \\
  &  & PR-AUC & $-0.011$\makebox[1.1em][l]{$^{*\dag}$} & $+0.002$\makebox[1.1em][l]{$^{}$} & $-0.013$\makebox[1.1em][l]{$^{*\dag}$} & $+0.014$\makebox[1.1em][l]{$^{*}$} \\
 \addlinespace[2pt]
-Timestral-28M & known\_future $-$ none & CRPS & $+0.50$\makebox[1.1em][l]{$^{*\dag}$} & $+0.14$\makebox[1.1em][l]{$^{\dag}$} & $+0.54$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{}$} \\
+Timestral-28M & \texttt{known\_future} $-$ \texttt{none} & CRPS & $+0.50$\makebox[1.1em][l]{$^{*\dag}$} & $+0.14$\makebox[1.1em][l]{$^{\dag}$} & $+0.54$\makebox[1.1em][l]{$^{*\dag}$} & $+0.23$\makebox[1.1em][l]{$^{}$} \\
  &  & Brier & $+0.0006$\makebox[1.1em][l]{$^{*\dag}$} & $-0.0008$\makebox[1.1em][l]{$^{*}$} & $+0.0001$\makebox[1.1em][l]{$^{}$} & $-0.0022$\makebox[1.1em][l]{$^{*\dag}$} \\
  &  & PR-AUC & $-0.002$\makebox[1.1em][l]{$^{}$} & $+0.012$\makebox[1.1em][l]{$^{*}$} & $+0.001$\makebox[1.1em][l]{$^{}$} & $+0.022$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
-Chronos-2 & past\_only $-$ none & CRPS & $-0.00$\makebox[1.1em][l]{$^{}$} & $-0.21$\makebox[1.1em][l]{$^{*}$} & $+0.03$\makebox[1.1em][l]{$^{}$} & $-0.27$\makebox[1.1em][l]{$^{}$} \\
+Chronos-2 & \texttt{past\_only} $-$ \texttt{none} & CRPS & $-0.00$\makebox[1.1em][l]{$^{}$} & $-0.21$\makebox[1.1em][l]{$^{*}$} & $+0.03$\makebox[1.1em][l]{$^{}$} & $-0.27$\makebox[1.1em][l]{$^{}$} \\
  &  & Brier & $-0.0001$\makebox[1.1em][l]{$^{}$} & $-0.0011$\makebox[1.1em][l]{$^{}$} & $+0.0003$\makebox[1.1em][l]{$^{}$} & $+0.0005$\makebox[1.1em][l]{$^{}$} \\
  &  & PR-AUC & $+0.008$\makebox[1.1em][l]{$^{}$} & $+0.023$\makebox[1.1em][l]{$^{*\dag}$} & $+0.009$\makebox[1.1em][l]{$^{}$} & $+0.023$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
-Chronos-2 & known\_future $-$ none & CRPS & $+0.17$\makebox[1.1em][l]{$^{}$} & $+0.11$\makebox[1.1em][l]{$^{}$} & $+0.58$\makebox[1.1em][l]{$^{*\dag}$} & $+0.34$\makebox[1.1em][l]{$^{}$} \\
+Chronos-2 & \texttt{known\_future} $-$ \texttt{none} & CRPS & $+0.17$\makebox[1.1em][l]{$^{}$} & $+0.11$\makebox[1.1em][l]{$^{}$} & $+0.58$\makebox[1.1em][l]{$^{*\dag}$} & $+0.34$\makebox[1.1em][l]{$^{}$} \\
  &  & Brier & $-0.0001$\makebox[1.1em][l]{$^{}$} & $+0.0000$\makebox[1.1em][l]{$^{}$} & $+0.0008$\makebox[1.1em][l]{$^{*\dag}$} & $+0.0000$\makebox[1.1em][l]{$^{}$} \\
  &  & PR-AUC & $+0.003$\makebox[1.1em][l]{$^{}$} & $+0.010$\makebox[1.1em][l]{$^{}$} & $-0.001$\makebox[1.1em][l]{$^{}$} & $+0.024$\makebox[1.1em][l]{$^{*\dag}$} \\
 \addlinespace[2pt]
 \midrule
-\multicolumn{7}{l}{\textit{(b) 24 h by stratum, known\_future $-$ none}} \\
+\multicolumn{7}{l}{\textit{(b) 24 h by stratum, \texttt{known\_future} $-$ \texttt{none}}} \\
 Model & & Metric & 2025 publ. & 2025 not publ. & 2026 publ. & 2026 not publ. \\
 \midrule
 Timestral-209M &  & CRPS & $+0.80$\makebox[1.1em][l]{$^{*\dag}$} & $+0.77$\makebox[1.1em][l]{$^{*\dag}$} & $-0.42$\makebox[1.1em][l]{$^{}$} & $+0.45$\makebox[1.1em][l]{$^{*\dag}$} \\

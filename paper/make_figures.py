@@ -41,8 +41,10 @@ NAME = {"timestral209m": "Timestral-209M", "timestral28m": "Timestral-28M", "chr
         "timesfm25": "TimesFM 2.5", "xgb_tuned": "XGBoost tuned", "xgb_default": "XGBoost default",
         "climatology": "Climatology", "persistence": "Persistence",
         "seasonal_persistence": "Seasonal persistence"}
-CFG = {"none": "none", "past_only": "past\\_only", "known_future": "known\\_future", "all": "all features",
-       "-": "--", "none_realtime": "none (real time)", "all_realtime": "all features (real time)"}
+CFG = {"none": "\\texttt{none}", "past_only": "\\texttt{past\\_only}", "known_future": "\\texttt{known\\_future}",
+       "all": "all features", "-": "--", "none_realtime": "\\texttt{none} (real time)",
+       "all_realtime": "all features (real time)"}
+TT_NONE = "\\texttt{none}"
 PER = {"test_a": "2025", "test_b": "2026"}
 CELLS = [("1h", "test_a"), ("1h", "test_b"), ("24h", "test_a"), ("24h", "test_b")]
 CELL_LBL = {c: f"{c[0].replace('h', ' h')} {PER[c[1]]}" for c in CELLS}
@@ -74,17 +76,32 @@ def ci(r, f):
     return f"{f.format(r.estimate)} [{f.format(r.ci_lo)}, {f.format(r.ci_hi)}]"
 
 
+def favourable(met, est):
+    """Direction in which a configuration-minus-XGBoost difference favours the configuration."""
+    return est > 0 if met in ("pr_auc", "prec_top5", "prec_top10") else est < 0
+
+
+def fp(p):
+    """p-value; 0 means no resample on the other side of zero: below the resolution 0.002
+    of a two-sided bootstrap p-value with 1,000 resamples."""
+    return "$<$0.002" if p == 0 else f"{p:.3f}"
+
+
 def sigmark(h, p, m, c, met, block="1d", stratum="all"):
+    """Holm p < 0.05 AND difference favourable to the configuration (unfavourable significant
+    differences get no marker; they are reported in the text and the appendix tables)."""
     s = SIG[(SIG.horizon == h) & (SIG.period == p) & (SIG.model == m) & (SIG.config == c) & (SIG.metric == met)
             & (SIG.block == block) & (SIG.stratum == stratum)]
     if len(s) == 0:
         return ""
     s = s.iloc[0]
-    if s.sig_both:
+    t = bool(s.sig_tuned) and favourable(met, s.estimate_tuned)
+    d = bool(s.sig_default) and favourable(met, s.estimate_default)
+    if t and d:
         return "$^{\\mathrm{b}}$"
-    if s.sig_tuned:
+    if t:
         return "$^{\\mathrm{t}}$"
-    if s.sig_default:
+    if d:
         return "$^{\\mathrm{d}}$"
     return ""
 
@@ -195,11 +212,11 @@ def table_contrasts():
                 r = CON_O[(CON_O.horizon == h) & (CON_O.period == p) & (CON_O.model == m) & (CON_O.config == c)
                           & (CON_O.metric == met)].iloc[0]
                 vals.append(num(f.format(r.estimate_1d)) + cmark(r.p_boot_1d, r.p_boot_7d))
-            first = [NAME[m], CFG[c] + " $-$ none"] if i == 0 else ["", ""]
+            first = [NAME[m], CFG[c] + " $-$ " + TT_NONE] if i == 0 else ["", ""]
             lines.append(" & ".join(first + [ml] + vals) + " \\\\")
         lines.append("\\addlinespace[2pt]")
     lines += ["\\midrule",
-              "\\multicolumn{7}{l}{\\textit{(b) 24 h by stratum, known\\_future $-$ none}} \\\\",
+              "\\multicolumn{7}{l}{\\textit{(b) 24 h by stratum, \\texttt{known\\_future} $-$ \\texttt{none}}} \\\\",
               "Model & & Metric & 2025 publ. & 2025 not publ. & 2026 publ. & 2026 not publ. \\\\", "\\midrule"]
     for m in ("timestral209m", "timestral28m", "chronos2"):
         for i, (met, ml, f) in enumerate(CMET):
@@ -253,7 +270,7 @@ def fig_diffs():
             if j == 0:
                 ax.set_ylabel(ttl.split(" difference")[0])
             ax.set_xlabel(ttl if j == 0 else ttl.split(" (")[0].replace(" difference", " diff."), fontsize=7)
-    lbl = [f"{NAME[m]} {c.replace('_', ' ')}" if m != "xgb_default" else "XGBoost default" for m, c in rows]
+    lbl = [f"{NAME[m]} {c}" if m != "xgb_default" else "XGBoost default" for m, c in rows]
     axes[0, 0].set_yticks(range(len(rows)))
     axes[0, 0].set_yticklabels(lbl[::-1], fontsize=7)
     fig.tight_layout()
@@ -277,7 +294,7 @@ def fig_reliability():
                 obs = [metric(h, p, m, c, f"rel_{q}").estimate * 100 - q for q in nom]
                 ax.plot(nom, obs, color=col[m], lw=1.4 if m != "timesfm25" else 1.0,
                         ls="--" if m == "timesfm25" else "-", marker=CFG_MARK.get(c, "o"), ms=3.5,
-                        label=f"{NAME[m]} {c.replace('_', ' ')}" if not m.startswith("xgb") else NAME[m])
+                        label=f"{NAME[m]} {c}" if not m.startswith("xgb") else NAME[m])
             ax.set_title(f"{h.replace('h', ' h')}, test {PER[p]}", fontsize=8.5)
             ax.grid(color="#e5e5e5", lw=0.5)
             for s in ("top", "right"):
@@ -315,7 +332,7 @@ def table_realtime():
                 else:
                     d = PD_T[(PD_T.variant == "realtime") & (PD_T.period == p) & (PD_T.model == m) & (PD_T.metric == met)
                              & (PD_T.block == "1d") & (PD_T.subset == "all")].iloc[0]
-                    vals.append(f"{f.format(d.estimate)} [{f.format(d.ci_lo)}, {f.format(d.ci_hi)}] ({d.p_holm:.3f})")
+                    vals.append(f"{f.format(d.estimate)} [{f.format(d.ci_lo)}, {f.format(d.ci_hi)}] ({fp(d.p_holm)})")
             lines.append(" & ".join(grey(x, m) for x in [NAME[m]] + vals) + " \\\\")
         if p == "test_a":
             lines.append("\\midrule")
@@ -353,7 +370,7 @@ def table_vs_default():
                          & (PD_D.metric == met) & (PD_D.stratum == "all") & (PD_D.subset == "all")]
                 r1, r7 = g[g.block == "1d"].iloc[0], g[g.block == "7d"].iloc[0]
                 pcol = "p_holm" if r1.holm_member else "p_boot"
-                vals.append(f"{f.format(r1.estimate)} ({r1[pcol]:.3f} / {r7[pcol]:.3f})")
+                vals.append(f"{f.format(r1.estimate)} ({fp(r1[pcol])} / {fp(r7[pcol])})")
             lines.append(" & ".join(grey(x, m) for x in [NAME[m], CFG[c]] + vals) + " \\\\")
         lines.append("\\addlinespace[2pt]")
     lines += ["\\bottomrule", "\\end{tabular}"]
@@ -372,7 +389,7 @@ def table_vs_tuned_7d():
                          & (PD_T.config == c) & (PD_T.metric == met) & (PD_T.stratum == "all") & (PD_T.subset == "all")]
                 r1, r7 = g[g.block == "1d"].iloc[0], g[g.block == "7d"].iloc[0]
                 pcol = "p_holm" if r1.holm_member else "p_boot"
-                vals.append(f"{f.format(r1.estimate)} ({r1[pcol]:.3f} / {r7[pcol]:.3f})")
+                vals.append(f"{f.format(r1.estimate)} ({fp(r1[pcol])} / {fp(r7[pcol])})")
             lines.append(" & ".join(grey(x, m) for x in [NAME[m], CFG[c]] + vals) + " \\\\")
         lines.append("\\addlinespace[2pt]")
     lines += ["\\bottomrule", "\\end{tabular}"]
@@ -416,9 +433,9 @@ def table_contrasts_full():
                 r = CON_O[(CON_O.horizon == h) & (CON_O.period == p) & (CON_O.model == m) & (CON_O.config == c)
                           & (CON_O.metric == met)].iloc[0]
                 f0 = f.replace("+", "")
-                first = f"{NAME[m]} {CFG[c]} $-$ none" if i == 0 else ""
+                first = f"{NAME[m]} {CFG[c]} $-$ {TT_NONE}" if i == 0 else ""
                 lines.append(f"{first} & {ml} & {f.format(r.estimate_1d)} & [{f0.format(r.ci_lo_1d)}, {f0.format(r.ci_hi_1d)}] & "
-                             f"{r.p_boot_1d:.3f} & [{f0.format(r.ci_lo_7d)}, {f0.format(r.ci_hi_7d)}] & {r.p_boot_7d:.3f} \\\\")
+                             f"{fp(r.p_boot_1d)} & [{f0.format(r.ci_lo_7d)}, {f0.format(r.ci_hi_7d)}] & {fp(r.p_boot_7d)} \\\\")
             lines.append("\\addlinespace[2pt]")
         lines += ["\\bottomrule", "\\end{tabular}"]
         cap = (f"Within-family covariate contrasts with intervals, {CELL_LBL[(h, p)].replace(' h', '\\,h')}, all origins "
@@ -471,7 +488,8 @@ def table_precision():
                 r = PD_T[(PD_T.variant == "standard") & (PD_T.horizon == h) & (PD_T.period == p) & (PD_T.model == m)
                          & (PD_T.config == c) & (PD_T.metric == met) & (PD_T.stratum == "all") & (PD_T.subset == "all")
                          & (PD_T.block == "1d") & PD_T.holm_member]
-                mk = "$^{\\mathrm{t}}$" if len(r) and r.iloc[0].p_holm < ALPHA else ""
+                mk = ("$^{\\mathrm{t}}$" if len(r) and r.iloc[0].p_holm < ALPHA
+                      and favourable(met, r.iloc[0].estimate) else "")
                 vals.append(f"{metric(h, p, m, c, met).estimate:.3f}{mk}")
         lines.append(" & ".join(grey(x, m) for x in [NAME[m], CFG[c]] + vals) + " \\\\")
         if (m, c) in (("seasonal_persistence", "-"), ("xgb_default", "all")):
@@ -527,6 +545,28 @@ def table_models():
     write("tab_app_models.tex", "\n".join(lines) + "\n")
 
 
+def table_xgb():
+    """Selected XGBoost hyperparameters (all features) from configs/xgb_selected*.json."""
+    import json
+    rows = []
+    for fn, var in (("xgb_selected.json", "standard"), ("xgb_selected_realtime.json", "real time")):
+        sel = json.loads((ROOT / "configs" / fn).read_text())["selected"]
+        for h in ("1h", "24h"):
+            if h in sel and "all" in sel[h]:
+                rows.append((f"{h.replace('h', ' h')}, {var}", sel[h]["all"]))
+    lines = ["\\begin{tabular}{l r rrrrr rr l}", "\\toprule",
+             "Horizon, inputs & Search no. & \\texttt{max\\_depth} & \\texttt{learning\\_rate} & "
+             "\\texttt{min\\_child\\_weight} & \\texttt{subsample} & \\texttt{colsample\\_bytree} & "
+             "\\texttt{reg\\_lambda} & Trees & CV CRPS (fold 1 / 2) \\\\", "\\midrule"]
+    for lbl, r in rows:
+        q = r["params"]
+        lines.append(f"{lbl} & {r['config_id']} & {q['max_depth']} & {q['learning_rate']:.4f} & "
+                     f"{q['min_child_weight']:.1f} & {q['subsample']:.3f} & {q['colsample_bytree']:.3f} & "
+                     f"{q['reg_lambda']:.2f} & {r['refit_trees']:,} & {r['cv_crps_fold1']:.2f} / {r['cv_crps_fold2']:.2f} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    write("tab_app_xgb.tex", "\n".join(lines) + "\n")
+
+
 if __name__ == "__main__":
     table_main("1h")
     table_main("24h")
@@ -546,4 +586,5 @@ if __name__ == "__main__":
     table_prices()
     table_train_prices()
     table_models()
+    table_xgb()
     print("written:", sorted(p.name for p in GEN.iterdir()), sorted(p.name for p in FIG.iterdir()))
