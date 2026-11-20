@@ -283,8 +283,8 @@ def save(fig, name):
 # ------------------------------------------------------------------ Figure: data overview
 
 def fig_data():
-    """Data overview, full text width. Top: daily median and maximum of the target price (gap
-    intervals excluded, display only), trailing 90-day P90 threshold (as computed, 15-minute).
+    """Data overview, full text width. Top (log axis): daily median and maximum of the target price
+    (gap intervals excluded, display only), trailing 90-day P90 threshold (as computed, 15-minute).
     Bottom: weekly spike rate (share of quarter-hours above the threshold, gaps excluded) and the
     mean spike rate of each test period over all quarter-hours (definition used in the text and
     step17/a5_price_stats.csv). From results/final/price_series/afrr_up_price_15min.csv."""
@@ -292,25 +292,31 @@ def fig_data():
     s.index = pd.to_datetime(s["interval_start"], utc=True).dt.tz_localize(None)
     ng = s[s["gap"] == 0]
     day = ng["price"].resample("1D").agg(["median", "max"])
-    top = float(day["max"].quantile(0.99))
+    lo, top = 10.0, 8000.0  # log axis; all daily values lie inside (17 to 6,143 EUR/MWh)
     week = ng["label"].resample("W-SUN").mean()  # weeks Monday to Sunday (UTC), labelled by their Sunday
     fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.5, 4.1), sharex=True,
                                  gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.08})
-    bands = [("2023-01-01", "2025-01-01", "#f4f4f4", "Training 2023–2024"),
-             ("2025-01-01", "2026-01-01", "#e6e6e6", "Test 2025"),
-             ("2026-01-01", "2026-10-01", "#d8d8d8", "Test 2026")]
+    bands = [("2023-01-01", "2025-01-01", "#fbfbfb", "Training 2023–2024"),
+             ("2025-01-01", "2026-01-01", "#f1f1f1", "Test 2025"),
+             ("2026-01-01", "2026-10-01", "#e6e6e6", "Test 2026")]
     for ax in (a1, a2):
         for a, b, col, _ in bands:
             ax.axvspan(pd.Timestamp(a), pd.Timestamp(b), color=col, lw=0, zorder=0)
         style_axes(ax)
     for a, b, _, lab in bands:
         a, b = pd.Timestamp(a), pd.Timestamp(b)
-        a1.text(a + (b - a) / 2, top * 1.015, lab, ha="center", va="bottom", fontsize=7)
+        a1.text(a + (b - a) / 2, top * 1.06, lab, ha="center", va="bottom", fontsize=7)
     t = day.index + pd.Timedelta("12h")
-    a1.plot(t, np.minimum(day["max"], top), color="#a6a6a6", lw=0.5, zorder=1, label="Daily maximum")
+    a1.plot(t, day["max"], color="#a6a6a6", lw=0.5, zorder=1, label="Daily maximum")
     a1.plot(t, day["median"], color=FAM_COLOR["chronos2"], lw=0.9, zorder=2, label="Daily median")
     a1.plot(s.index, s["threshold"], color="black", lw=1.0, zorder=3, label="Trailing 90-day P90 threshold")
-    a1.set_ylim(0, top)
+    a1.set_yscale("log")
+    a1.set_ylim(lo, top)
+    ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000]
+    a1.yaxis.set_major_locator(matplotlib.ticker.FixedLocator(ticks))
+    a1.yaxis.set_major_formatter(matplotlib.ticker.FixedFormatter([f"{v:,}" for v in ticks]))
+    a1.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    a1.grid(axis="y", color="#e0e0e0", lw=0.4, zorder=0.5)
     a1.set_ylabel("aFRR up price (EUR/MWh)")
     leg = a1.legend(frameon=True, loc="upper left", ncol=3, bbox_to_anchor=(0.005, 0.95), handlelength=1.8,
                      fancybox=False, edgecolor="none", framealpha=0.92)
