@@ -1,12 +1,12 @@
-# PLACEHOLDERS: replace [FAMILY NAME], [GIVEN NAMES], [AFFILIATION] and [ARXIV ID] before release.
+# PLACEHOLDER: replace [ARXIV ID] before release.
 cff-version: 1.2.0
 message: "If you use this code or the released results, please cite them as below."
 title: "Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints"
 type: software
 authors:
-  - family-names: "[FAMILY NAME]"
-    given-names: "[GIVEN NAMES]"
-    affiliation: "[AFFILIATION]"
+  - family-names: "Yuan"
+    given-names: "Ye"
+    affiliation: "Independent Researcher"
 repository-code: "https://github.com/yuan-phd/timeseries-energy"
 url: "https://github.com/yuan-phd/timeseries-energy"
 version: "v1.0-arxiv"
