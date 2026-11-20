@@ -11,8 +11,8 @@
 4. Builds the paper's tables and figures (paper/make_figures.py) from results/rebuild/.
 
 Not recomputable from predictions and copied from results/final/: the measured runtimes
-(runtime_all.json) and the price statistics, which need the full 15-minute target series
-(step 17 A5, step 20); they are rebuilt by the full pipeline (README, level ii)."""
+(runtime_all.json) and the price statistics and price series, which need the full 15-minute target
+series (step 17 A5, step 20, price_series); they are rebuilt by the full pipeline (README, level ii)."""
 import hashlib
 import json
 import shutil
@@ -32,7 +32,8 @@ RELEASE = C.RESULTS / "final"
 PRED = RELEASE / "predictions"
 OUT = C.RESULTS / "rebuild"
 COPIED = ["runtime_all.json", "step17/a5_price_stats.csv", "step17/a5_threshold_points.csv",
-          "step20/train_price_stats.csv", "step20/train_threshold_points.csv", "step20/price_sd_windows.csv"]
+          "step20/train_price_stats.csv", "step20/train_threshold_points.csv", "step20/price_sd_windows.csv",
+          "price_series/afrr_up_price_15min.csv"]
 TOL = 1e-9
 
 

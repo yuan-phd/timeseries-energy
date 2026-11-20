@@ -6,7 +6,7 @@ adds or changes them:
 Every column of every CSV and parquet file, every key of every JSON file and every header of
 every Markdown table must map to a known provenance: identifiers and statistics computed from
 the predictions, model outputs, measured runtimes, or the target series. The predictions'
-observed target (y) must equal the dataset's aFRR price (ENTSO-E 17.1.f) at the target interval,
+observed target (y) and the released price series (price_series/) must equal the dataset's aFRR price (ENTSO-E 17.1.f) at the target interval,
 and no value may name a source outside the allowed list. Also audits data_evidence/ (only SMARD 123/3791/125 snapshot files
 with SMARD chart-data keys allowed). Writes results/final/COLUMN_AUDIT.md;
 exits non-zero on any unknown column or forbidden term."""
@@ -31,9 +31,9 @@ PRICE = "statistic of the target series, " + TARGET
 
 RULES = [  # (regex on column name, provenance); first match wins
     (r"^(origin|target_start|horizon|period|variant|subset|block|model|config|minus|metric|month|"
-     r"position|analysis|family|n_family|n_present|family_complete|holm_member|start|end_exclusive|key)$", ID),
+     r"position|analysis|family|n_family|n_present|family_complete|holm_member|start|end_exclusive|key|interval_start)$", ID),
     (r"^(meta_data|version|created|series)$", "SMARD chart-data snapshot (Bundesnetzagentur | SMARD.de, series 123, 3791, 125)"),
-    (r"^y$", TARGET),
+    (r"^(y|price)$", TARGET),
     (r"^label$", "spike label from " + TARGET),
     (r"^gap$", "gap flag of " + TARGET),
     (r"^thr_known$", "90-day P90 threshold known at T, from " + TARGET),
@@ -138,7 +138,13 @@ def check_target():
     for f in sorted((FINAL / "predictions").rglob("*.parquet")):
         d = pd.read_parquet(f, columns=["target_start", "y"])
         worst = max(worst, float((d["y"].to_numpy() - price.reindex(d["target_start"]).to_numpy()).__abs__().max()))
-    return f"max |y - dataset afrr_up_price| = {worst}"
+    msg = f"max |y - dataset afrr_up_price| = {worst}"
+    ser = FINAL / "price_series" / "afrr_up_price_15min.csv"
+    if ser.exists():
+        s = pd.read_csv(ser, parse_dates=["interval_start"])
+        dev = float((s["price"].to_numpy() - price.reindex(s["interval_start"]).to_numpy()).__abs__().max())
+        msg += f"; price series: {len(s)} rows, max |price - dataset afrr_up_price| = {dev:.3g}"
+    return msg
 
 
 def main():

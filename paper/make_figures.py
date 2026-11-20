@@ -5,13 +5,16 @@
 Outputs: paper/generated/*.tex (tables) and paper/figures/*.pdf (figures).
 Reads only the result directory (default results/final/, steps 15 to 20; python -m
 tsenergy.rebuild passes results/rebuild/, recomputed from the released predictions) and
-MODELS.md; no data files."""
+MODELS.md; no data files other than the released target price series
+(results/final/price_series/, data-overview figure)."""
 import argparse
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("pdf")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402,F401
+import matplotlib.dates  # noqa: E402,F401
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -234,22 +237,149 @@ def table_contrasts():
     write("tab_contrasts.tex", "\n".join(lines) + "\n")
 
 
-# ------------------------------------------------------------------ Figure 1: paired differences vs tuned
+# ------------------------------------------------------------------ Figures: shared style
 
-FAM_COLOR = {"timestral209m": "#2a78d6", "timestral28m": "#1baf7a", "chronos2": "#eb6834",
-             "timesfm25": "#9a9a9a", "xgb_default": "#c98500"}
-CFG_MARK = {"none": "o", "past_only": "s", "known_future": "D", "all": "v"}
+# One encoding for every figure: colour = model family (lightness spread for grayscale),
+# marker = configuration, line style = family (line plots). Fixed series order.
+W1 = 3.4  # single-column width (inches); figures are included at natural size
+FAM_COLOR = {"timestral209m": "#08306b", "timestral28m": "#6baed6", "chronos2": "#d95f0e",
+             "timesfm25": "#a8a8a8", "xgb_tuned": "#000000", "xgb_default": "#6e6e6e"}
+FAM_LS = {"timestral209m": "-", "timestral28m": (0, (4, 1.5)), "chronos2": (0, (5, 1.5, 1, 1.5)),
+          "timesfm25": ":", "xgb_tuned": "-", "xgb_default": (0, (1.5, 1.2))}
+CFG_MARK = {"none": "o", "past_only": "s", "known_future": "D"}
+XGB_MARK = {"xgb_tuned": "v", "xgb_default": "^"}
+SERIES = FM9 + XGB  # display order of all model configurations
 
+
+def sname(m, c):
+    return NAME[m] if m.startswith("xgb") else f"{NAME[m]} {c}"
+
+
+def smark(m, c):
+    return XGB_MARK.get(m, CFG_MARK.get(c, "o"))
+
+
+def style_axes(ax):
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+
+def set_rc():
+    plt.rcParams.update({"font.size": 7, "font.family": "serif", "axes.linewidth": 0.5,
+                         "axes.titlesize": 7.5, "axes.labelsize": 7, "xtick.labelsize": 6.5,
+                         "ytick.labelsize": 6.5, "legend.fontsize": 6.5, "xtick.major.width": 0.5,
+                         "ytick.major.width": 0.5, "xtick.major.size": 2.5, "ytick.major.size": 2.5,
+                         "pdf.fonttype": 42, "savefig.dpi": 400})
+
+
+def save(fig, name):
+    fig.savefig(FIG / name, metadata={"CreationDate": None})
+    plt.close(fig)
+
+
+# ------------------------------------------------------------------ Figure: data overview
+
+def fig_data():
+    """Target price (ENTSO-E 17.1.f, gap-filled), trailing 90-day P90 threshold, intervals above it,
+    training and test periods. From results/final/price_series/afrr_up_price_15min.csv."""
+    s = pd.read_csv(FINAL / "price_series" / "afrr_up_price_15min.csv")
+    t = pd.to_datetime(s["interval_start"], utc=True).dt.tz_localize(None)
+    top = 1000.0
+    fig, ax = plt.subplots(figsize=(W1, 2.4))
+    bands = [("2023-01-01", "2025-01-01", "Training 2023–2024"), ("2025-01-01", "2026-01-01", "Test 2025"),
+             ("2026-01-01", "2026-10-01", "Test 2026")]
+    for a, b, lab in bands:
+        a, b = pd.Timestamp(a), pd.Timestamp(b)
+        if lab != "Training 2023–2024":
+            ax.axvline(a, color="black", lw=0.6, ls=(0, (3, 2)), zorder=4)
+        ax.text(a + (b - a) / 2, top * 1.02, lab, ha="center", va="bottom", fontsize=6.5)
+    y = np.minimum(s["price"].to_numpy(float), top)
+    ax.plot(t, y, color="#c8c8c8", lw=0.15, rasterized=True, zorder=1, label="Price (15 min)")
+    sp = s["label"].to_numpy() == 1
+    ax.scatter(t[sp], y[sp], s=0.25, color=FAM_COLOR["chronos2"], lw=0, rasterized=True, zorder=2,
+               label="Above threshold (spike)")
+    ax.plot(t, s["threshold"], color="black", lw=0.8, zorder=3, label="Trailing 90-day P90")
+    ax.set_ylim(0, top)
+    ax.set_xlim(pd.Timestamp("2023-01-01"), pd.Timestamp("2026-10-01"))
+    ax.set_ylabel("aFRR up price (EUR/MWh)")
+    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator())
+    ax.xaxis.set_minor_locator(matplotlib.dates.MonthLocator(bymonth=(4, 7, 10)))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+    style_axes(ax)
+    h, l = ax.get_legend_handles_labels()
+    h[1] = plt.Line2D([], [], color=FAM_COLOR["chronos2"], marker="o", ms=2.5, ls="none")
+    h[0] = plt.Line2D([], [], color="#c8c8c8", lw=1.2)
+    ax.legend(h, l, frameon=False, loc="upper center", bbox_to_anchor=(0.45, -0.1), ncol=2,
+              handlelength=1.4, columnspacing=1.0)
+    fig.tight_layout(pad=0.3)
+    save(fig, "fig_data.pdf")
+
+
+# ------------------------------------------------------------------ Figure: information timeline
+
+def fig_timeline():
+    """Schematic of the information rule at a full-hour origin T (no data). Hours relative to T;
+    broken axis. Two example origins (local time) for the German day-ahead forecasts."""
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(W1, 2.15), sharey=True,
+                                 gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.07})
+    Y = {"price": 4, "past": 3, "da10": 2, "da20": 1, "tgt": 0}
+    known, unk, last = "#5a5a5a", "#e3e3e3", "#000000"
+    da = FAM_COLOR["timestral28m"]
+    bh = 0.46
+    lims = ((-2.5, 2.0), (12.5, 29.5))
+    for ax, (lo, hi) in zip((a1, a2), lims):
+        ax.set_xlim(lo, hi)
+        for r in ("price", "past"):
+            ax.barh(Y[r], -1.25 - lo, left=lo, height=bh, color=known, lw=0)
+            ax.barh(Y[r], 0.25, left=-1.25, height=bh, color=last, lw=0)
+            ax.barh(Y[r], hi + 1.0, left=-1.0, height=bh, color=unk, lw=0)
+        for r, end in (("da10", 14.0), ("da20", 28.0)):
+            ax.barh(Y[r], end - lo, left=lo, height=bh, color=da, lw=0)
+            ax.barh(Y[r], max(hi - end, 0), left=end, height=bh, color=unk, lw=0)
+        for x0 in (1.0, 24.0):
+            ax.barh(Y["tgt"], 0.25, left=x0, height=bh, color=FAM_COLOR["chronos2"], lw=0)
+        ax.axvline(0, color="black", lw=0.6, ls="--")
+        style_axes(ax)
+        ax.tick_params(axis="y", length=0)
+    # 1 h publication delay of the last available interval (ends T - 60 min)
+    a1.annotate("", xy=(-1.0, Y["price"] + 0.38), xytext=(0.0, Y["price"] + 0.38),
+                arrowprops=dict(arrowstyle="<->", lw=0.5, shrinkA=0, shrinkB=0))
+    a1.text(-0.5, Y["price"] + 0.45, "1 h", ha="center", va="bottom", fontsize=6)
+    a1.text(1.38, Y["tgt"], "1 h", va="center", fontsize=6)
+    a2.text(24.4, Y["tgt"], "24 h", va="center", fontsize=6)
+    a2.text(14.3, Y["da10"], "to 24:00 D", va="center", fontsize=6)
+    a2.text(27.7, Y["da20"], "to 24:00 D+1", va="center", ha="right", fontsize=6, color="white")
+    a1.set_xticks([-2, -1.25, 0, 1])
+    a1.set_xticklabels(["$-2$", "$a$", "$T$", "+1"])
+    a2.set_xticks([14, 24, 28])
+    a2.set_xticklabels(["+14", "+24", "+28"])
+    a2.spines["left"].set_visible(False)
+    a2.tick_params(axis="y", left=False)
+    d = 0.02
+    for ax, x in ((a1, 1.0), (a2, 0.0)):
+        ax.plot((x - d, x + d), (-0.03, 0.03), transform=ax.transAxes, color="black", lw=0.5, clip_on=False)
+    fig.text(0.62, 0.02, "hours after the origin $T$", ha="center", va="bottom", fontsize=6.5)
+    a1.set_yticks([Y[k] for k in ("price", "past", "da10", "da20", "tgt")])
+    a1.set_yticklabels(["aFRR price", "Past-observed", "DE day-ahead,\n$T$ = 10:00", "DE day-ahead,\n$T$ = 20:00",
+                        "Targets"])
+    a1.set_ylim(-0.6, 4.75)
+    fig.subplots_adjust(left=0.25, right=0.985, top=0.97, bottom=0.2)
+    save(fig, "fig_timeline.pdf")
+
+
+# ------------------------------------------------------------------ Figure: paired differences vs tuned
 
 def fig_diffs():
-    plt.rcParams.update({"font.size": 8, "font.family": "serif", "axes.linewidth": 0.6,
-                         "xtick.major.width": 0.6, "ytick.major.width": 0.6})
+    """Configuration minus tuned XGBoost: CRPS, Brier score, PR-AUC; rows = horizon x period."""
     rows = FM9 + [("xgb_default", "all")]
-    fig, axes = plt.subplots(2, 4, figsize=(7.0, 4.6), sharey=True)
-    for j, (h, p) in enumerate(CELLS):
-        for i, (met, ttl) in enumerate([("crps", "CRPS difference (EUR/MWh)"), ("pr_auc", "PR-AUC difference")]):
+    mets = [("crps", "CRPS diff.\n(EUR/MWh)"), ("brier", "Brier diff.\n($\\times 10^{-3}$)"), ("pr_auc", "PR-AUC diff.\n($\\times 10^{-2}$)")]
+    scale = {"crps": 1.0, "brier": 1e3, "pr_auc": 1e2}
+    fig, axes = plt.subplots(4, 3, figsize=(W1, 6.4), sharey=True, sharex="col")
+    for i, (h, p) in enumerate(CELLS):
+        for j, (met, ttl) in enumerate(mets):
             ax = axes[i, j]
-            ax.axvline(0, color="#444444", lw=0.6)
+            ax.axvline(0, color="#444444", lw=0.5)
             for k, (m, c) in enumerate(rows):
                 r = PD_T[(PD_T.variant == "standard") & (PD_T.stratum == "all") & (PD_T.subset == "all")
                          & (PD_T.block == "1d") & (PD_T.horizon == h) & (PD_T.period == p) & (PD_T.model == m)
@@ -257,57 +387,122 @@ def fig_diffs():
                 y = len(rows) - 1 - k
                 col = FAM_COLOR[m]
                 sig = (r.p_holm < ALPHA) if r.holm_member else (r.p_boot < ALPHA)
-                ax.plot([r.ci_lo, r.ci_hi], [y, y], color=col, lw=1.2, solid_capstyle="round")
-                ax.plot(r.estimate, y, marker=CFG_MARK[c], ms=4.5, color=col,
-                        mfc=col if sig else "white", mew=1.0, ls="none")
+                f = scale[met]
+                ax.plot([r.ci_lo * f, r.ci_hi * f], [y, y], color=col, lw=1.0, solid_capstyle="butt")
+                ax.plot(r.estimate * f, y, marker=smark(m, c), ms=3.6, color=col, mec=col if m != "timesfm25" else "#555555",
+                        mfc=col if sig else "white", mew=0.8, ls="none")
             ax.set_ylim(-0.7, len(rows) - 0.3)
-            ax.grid(axis="x", color="#dddddd", lw=0.5)
-            ax.set_axisbelow(True)
-            for s in ("top", "right"):
-                ax.spines[s].set_visible(False)
+            ax.grid(axis="x", color="#e0e0e0", lw=0.4)
+            ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3, steps=[1, 2, 2.5, 5, 10]))
+            style_axes(ax)
             if i == 0:
-                ax.set_title(CELL_LBL[(h, p)], fontsize=8.5)
-            if j == 0:
-                ax.set_ylabel(ttl.split(" difference")[0])
-            ax.set_xlabel(ttl if j == 0 else ttl.split(" (")[0].replace(" difference", " diff."), fontsize=7)
-    lbl = [f"{NAME[m]} {c}" if m != "xgb_default" else "XGBoost default" for m, c in rows]
+                ax.set_title(ttl.split("\n")[0].replace(" diff.", ""), fontsize=7.5)
+            if i == 3:
+                ax.set_xlabel(ttl, fontsize=6.5)
+            if j == 2:
+                ax.text(1.02, 0.5, CELL_LBL[(h, p)], transform=ax.transAxes, rotation=270, va="center",
+                        ha="left", fontsize=7.5)
     axes[0, 0].set_yticks(range(len(rows)))
-    axes[0, 0].set_yticklabels(lbl[::-1], fontsize=7)
-    fig.tight_layout()
-    fig.savefig(FIG / "fig1_paired_diffs.pdf")
-    plt.close(fig)
+    axes[0, 0].set_yticklabels([sname(m, c) for m, c in rows][::-1], fontsize=6.3)
+    fig.tight_layout(pad=0.3, h_pad=0.6, w_pad=0.4)
+    save(fig, "fig_diffs.pdf")
 
 
-# ------------------------------------------------------------------ Figure 2: reliability
+# ------------------------------------------------------------------ Figure: reliability
 
 def fig_reliability():
     nom = [20, 30, 40, 50, 60, 70, 80, 90, 98]
     series = [("timestral209m", "past_only"), ("timestral28m", "none"), ("chronos2", "none"),
               ("timesfm25", "none"), ("xgb_tuned", "all"), ("xgb_default", "all")]
-    col = dict(FAM_COLOR, xgb_tuned="#d55181")
-    fig, axes = plt.subplots(2, 2, figsize=(6.2, 5.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(2, 2, figsize=(W1, 3.9), sharex=True, sharey=True)
     for j, h in enumerate(("1h", "24h")):
         for i, p in enumerate(("test_a", "test_b")):
             ax = axes[i, j]
-            ax.plot([15, 100], [0, 0], color="#444444", lw=0.6)
+            ax.axhline(0, color="#444444", lw=0.5)
             for m, c in series:
                 obs = [metric(h, p, m, c, f"rel_{q}").estimate * 100 - q for q in nom]
-                ax.plot(nom, obs, color=col[m], lw=1.4 if m != "timesfm25" else 1.0,
-                        ls="--" if m == "timesfm25" else "-", marker=CFG_MARK.get(c, "o"), ms=3.5,
-                        label=f"{NAME[m]} {c}" if not m.startswith("xgb") else NAME[m])
-            ax.set_title(f"{h.replace('h', ' h')}, test {PER[p]}", fontsize=8.5)
-            ax.grid(color="#e5e5e5", lw=0.5)
-            for s in ("top", "right"):
-                ax.spines[s].set_visible(False)
+                ax.plot(nom, obs, color=FAM_COLOR[m], lw=1.0, ls=FAM_LS[m], marker=smark(m, c), ms=2.8,
+                        mfc=FAM_COLOR[m] if m != "timesfm25" else "white", mec=FAM_COLOR[m] if m != "timesfm25" else "#555555",
+                        mew=0.6, label=sname(m, c))
+            ax.set_title(CELL_LBL[(h, p)])
+            ax.grid(color="#e8e8e8", lw=0.4)
+            style_axes(ax)
             if i == 1:
                 ax.set_xlabel("Nominal central interval (%)")
             if j == 0:
-                ax.set_ylabel("Observed $-$ nominal coverage (pp)")
+                ax.set_ylabel("Observed $-$ nominal (pp)")
     h_, l_ = axes[0, 0].get_legend_handles_labels()
-    fig.legend(h_, l_, fontsize=7, frameon=False, loc="lower center", ncol=3)
-    fig.tight_layout(rect=(0, 0.08, 1, 1))
-    fig.savefig(FIG / "fig2_reliability.pdf")
-    plt.close(fig)
+    fig.legend(h_, l_, frameon=False, loc="lower center", ncol=2, handlelength=2.6, columnspacing=1.2)
+    fig.tight_layout(pad=0.3, rect=(0, 0.15, 1, 1))
+    save(fig, "fig_reliability.pdf")
+
+
+# ------------------------------------------------------------------ Figure: cost versus accuracy
+
+def fig_cost():
+    """CPU seconds per forecast (main_table.csv) against CRPS point estimates (metrics_long.csv)."""
+    fig, axes = plt.subplots(2, 2, figsize=(W1, 4.0), sharex=True)
+    for ax, (h, p) in zip(axes.flat, CELLS):
+        for m, c in SERIES:
+            x = MAIN[(MAIN.horizon == h) & (MAIN.period == p) & (MAIN.model == m) & (MAIN.config == c)
+                     & (MAIN.variant == "standard")].iloc[0].cpu_s_per_forecast
+            r = metric(h, p, m, c, "crps")
+            ax.plot(x, r.estimate, marker=smark(m, c), ms=3.6, color=FAM_COLOR[m], ls="none",
+                    mec="#555555" if m == "timesfm25" else FAM_COLOR[m], mew=0.6, label=sname(m, c))
+        ax.set_xscale("log")
+        ax.set_xlim(8e-6, 6)
+        ax.set_title(CELL_LBL[(h, p)])
+        ax.grid(color="#e8e8e8", lw=0.4)
+        style_axes(ax)
+    for ax in axes[1]:
+        ax.set_xlabel("CPU seconds per forecast")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("CRPS (EUR/MWh)")
+    h_, l_ = axes[0, 0].get_legend_handles_labels()
+    fig.legend(h_, l_, frameon=False, loc="lower center", ncol=2, handletextpad=0.3, columnspacing=1.0)
+    fig.tight_layout(pad=0.3, h_pad=1.0, rect=(0, 0.22, 1, 1))
+    save(fig, "fig_cost.pdf")
+
+
+# ------------------------------------------------------------------ Figure: covariate effects
+
+def fig_covariates():
+    """Within-family contrasts (configuration minus none), all origins, 1-day blocks, from
+    step18/contrasts_overall_1d_7d.csv; filled marker: raw bootstrap p < 0.05 (no Holm)."""
+    rows = [mc for mc in FM8 if mc[1] != "none"]
+    mets = [("crps", "CRPS diff.\n(EUR/MWh)"), ("pr_auc", "PR-AUC diff.\n($\\times 10^{-2}$)")]
+    scale = {"crps": 1.0, "pr_auc": 1e2}
+    fig, axes = plt.subplots(4, 2, figsize=(W1, 4.7), sharey=True, sharex="col")
+    for i, (h, p) in enumerate(CELLS):
+        for j, (met, ttl) in enumerate(mets):
+            ax = axes[i, j]
+            ax.axvline(0, color="#444444", lw=0.5)
+            for k, (m, c) in enumerate(rows):
+                r = CON_O[(CON_O.horizon == h) & (CON_O.period == p) & (CON_O.model == m) & (CON_O.config == c)
+                          & (CON_O.metric == met)].iloc[0]
+                y = len(rows) - 1 - k
+                col = FAM_COLOR[m]
+                f = scale[met]
+                ax.plot([r.ci_lo_1d * f, r.ci_hi_1d * f], [y, y], color=col, lw=1.0, solid_capstyle="butt")
+                ax.plot(r.estimate_1d * f, y, marker=smark(m, c), ms=3.6, color=col, mec=col,
+                        mfc=col if r.p_boot_1d < ALPHA else "white", mew=0.8, ls="none")
+            ax.set_ylim(-0.7, len(rows) - 0.3)
+            ax.grid(axis="x", color="#e0e0e0", lw=0.4)
+            ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3, steps=[1, 2, 2.5, 5, 10]))
+            style_axes(ax)
+            if i == 0:
+                ax.set_title(ttl.split("\n")[0].replace(" diff.", ""), fontsize=7.5)
+            if i == 3:
+                ax.set_xlabel(ttl, fontsize=6.5)
+            if j == 1:
+                ax.text(1.03, 0.5, CELL_LBL[(h, p)], transform=ax.transAxes, rotation=270, va="center",
+                        ha="left", fontsize=7.5)
+    axes[0, 0].set_yticks(range(len(rows)))
+    axes[0, 0].set_yticklabels([f"{NAME[m]} {c} $-$ none" for m, c in rows][::-1], fontsize=6.3)
+    fig.text(0.5, 0.005, "Filled: raw bootstrap $p<0.05$ (1-day blocks), no multiplicity correction",
+             ha="center", va="bottom", fontsize=6)
+    fig.tight_layout(pad=0.3, h_pad=0.6, w_pad=0.6, rect=(0, 0.03, 1, 1))
+    save(fig, "fig_covariates.pdf")
 
 
 # ------------------------------------------------------------------ Appendix tables
@@ -572,8 +767,13 @@ if __name__ == "__main__":
     table_main("24h")
     table_strata()
     table_contrasts()
+    set_rc()
+    fig_data()
+    fig_timeline()
     fig_diffs()
     fig_reliability()
+    fig_cost()
+    fig_covariates()
     table_realtime()
     table_sigcounts()
     table_vs_default()
