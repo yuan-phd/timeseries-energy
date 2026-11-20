@@ -3,7 +3,7 @@
 #
 #   scripts/build_arxiv.sh
 #
-# Package (arxiv_submission.tar.gz in the repository root, git-ignored): paper/main.tex with
+# Package (paper/arxiv_submission.tar.gz, git-ignored): paper/main.tex with
 # \pdfoutput=1 prepended, the section files it inputs (related_work.tex, ai_statement.tex, generated/*.tex), the figures
 # (figures/*.pdf) and main.bbl. All LaTeX packages used are standard TeX Live packages, so no
 # style file is included. No scripts, data or result files.
@@ -15,7 +15,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
-OUT="$ROOT/arxiv_submission.tar.gz"
+OUT="$ROOT/paper/arxiv_submission.tar.gz"
 TEXLIVE_IMAGE=${TEXLIVE_IMAGE:-texlive/texlive:latest}
 
 if command -v pdflatex >/dev/null 2>&1; then
