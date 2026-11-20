@@ -3,7 +3,8 @@
 #
 #   scripts/build_arxiv.sh
 #
-# Package (paper/arxiv_submission.tar.gz, git-ignored): paper/main.tex with
+# Package (paper/arxiv_submission.tar.gz, and paper/arxiv_test.zip with the same files for Overleaf;
+# both git-ignored): paper/main.tex with
 # \pdfoutput=1 prepended, the section files it inputs (related_work.tex, ai_statement.tex, generated/*.tex), the figures
 # (figures/*.pdf) and main.bbl. All LaTeX packages used are standard TeX Live packages, so no
 # style file is included. No scripts, data or result files.
@@ -16,6 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 OUT="$ROOT/paper/arxiv_submission.tar.gz"
+ZIP="$ROOT/paper/arxiv_test.zip"
 TEXLIVE_IMAGE=${TEXLIVE_IMAGE:-texlive/texlive:latest}
 
 if command -v pdflatex >/dev/null 2>&1; then
@@ -51,6 +53,8 @@ cp "$BIB/main.bbl" "$STAGE/main.bbl"; rm -rf "$BIB"
 # 3. package
 tar -czf "$OUT" -C "$STAGE" .
 echo "package: $OUT ($(du -h "$OUT" | cut -f1))"
+rm -f "$ZIP"; (cd "$STAGE" && zip -q -r -X "$ZIP" .)
+echo "zip (same files): $ZIP ($(du -h "$ZIP" | cut -f1))"
 tar -tzf "$OUT" | sort | sed 's/^/  /'
 
 # 4. test-compile the extracted package in a clean directory (no bibtex, as on arXiv)

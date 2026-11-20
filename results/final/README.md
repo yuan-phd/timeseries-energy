@@ -38,7 +38,7 @@ Prediction columns: `origin` (forecast time T, UTC), `horizon` (1h, 24h), `targe
 python -m tsenergy.rebuild --jobs 8
 ```
 
-Checks the checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences into `results/rebuild/`, verifies that every CSV here is reproduced (`results/rebuild/rebuild_check.json`) and rebuilds the paper's tables and figures (`paper/generated/`, `paper/figures/`). Measured runtime: 602 s (10 min) on an Apple M1 Max with 8 jobs; all 23 recomputed CSV files identical (maximum absolute difference 0). Copied, not recomputed: `runtime_all.json` (measured CPU times) and the price statistics and series (`step17/a5_*`, `step20/*`, `price_series/*`), which need the full 15-minute price series.
+Checks the checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences into `results/rebuild/`, verifies that every CSV here is reproduced (`results/rebuild/rebuild_check.json`) and rebuilds the paper's tables and figures (`paper/generated/`, `paper/figures/`). Measured runtime: 566 s (9.4 min, of which 5 s for the tables and figures) on an Apple M1 Max with 8 jobs; all 23 recomputed CSV files identical (maximum absolute difference 0). Copied, not recomputed: `runtime_all.json` (measured CPU times) and the price statistics and series (`step17/a5_*`, `step20/*`, `price_series/*`), which need the full 15-minute price series.
 
 **(ii) Full rerun** (times from our run on an Apple M1 Max, CPU only):
 

@@ -19,7 +19,7 @@ The study compares zero-shot Timestral-209M, Timestral-28M, Chronos-2 and TimesF
 
 ## Reproduction
 
-From the released predictions (environment `environment.yml`), one command recomputes all results and rebuilds every table and figure (about 10 minutes on 8 cores):
+From the released predictions (environment `environment.yml`), one command recomputes all results and rebuilds every table and figure (about 9.5 minutes on 8 cores):
 
 ```bash
 python -m tsenergy.rebuild --jobs 8

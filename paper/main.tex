@@ -58,7 +58,7 @@ In every month of the sample the Swiss aFRR price series carries price type A06 
 \begin{figure}[tbp]
 \centering
 \includegraphics{figures/fig_data.pdf}
-\caption{Swiss aFRR up-regulation price (ENTSO-E 17.1.f, 15-minute intervals, gaps set to 0), its trailing 90-day 90th percentile $\theta_t$ (Section~\ref{sec:task}) and the intervals above it. Dashed lines: start of the test periods 2025 and 2026; before them, training (2023--2024). Prices above 1,000~\EUR{} are drawn at the upper edge. All quarter-hours are shown; the evaluation uses full-hour targets only. Source: \texttt{results/final/price\_series/afrr\_up\_price\_15min.csv}.}
+\caption{Swiss aFRR up-regulation price. Top: daily (UTC) median and maximum of the 15-minute price and the trailing 90-day 90th percentile $\theta_t$ (Eq.~\eqref{eq:thr}, computed on the gap-filled series). Bottom: weekly share of quarter-hours above $\theta_t$; dashed: mean spike rate of each test period over all quarter-hours, as in the text. Gap intervals are excluded from the daily and weekly values. The axis ends at the 99th percentile of daily maxima (3,799~\EUR); the 14 days above it are drawn at the edge. Source: \texttt{results/final/price\_series/afrr\_up\_price\_15min.csv}.}
 \label{fig:data}
 \end{figure}
 
@@ -145,7 +145,7 @@ The analysis plan was fixed and committed before any model was run on this datas
 \section{Results}
 \label{sec:results}
 
-Table~\ref{tab:main1h} gives the main results at 1\,h; the corresponding table at 24\,h is Table~\ref{tab:main24h} in Appendix~\ref{app:main24h}. Figure~\ref{fig:diffs} shows the paired differences against tuned XGBoost in CRPS, Brier score and PR-AUC for both horizons and test periods. TimesFM~2.5, kept in the Holm families as pre-specified, is worse than every Timestral and Chronos-2 configuration on PR-AUC and CRPS in all four cells and enters none of the claims below. Against the XGBoost models it is mixed (Holm, 1-day blocks): its CRPS is significantly lower than both in 2026 at both horizons (by 0.9 to 1.4~\EUR), lower than tuned XGBoost only at 24\,h 2025, and higher than default XGBoost at 1\,h 2025 ($+0.47$~\EUR); its PR-AUC does not differ significantly from tuned XGBoost in any cell (Appendix~\ref{app:timesfm}).
+Tables~\ref{tab:main1h} and~\ref{tab:main24h} give the main results at 1\,h and 24\,h. Figure~\ref{fig:diffs} shows the paired differences against tuned XGBoost in CRPS, Brier score and PR-AUC for both horizons and test periods. TimesFM~2.5, kept in the Holm families as pre-specified, is worse than every Timestral and Chronos-2 configuration on PR-AUC and CRPS in all four cells and enters none of the claims below. Against the XGBoost models it is mixed (Holm, 1-day blocks): its CRPS is significantly lower than both in 2026 at both horizons (by 0.9 to 1.4~\EUR), lower than tuned XGBoost only at 24\,h 2025, and higher than default XGBoost at 1\,h 2025 ($+0.47$~\EUR); its PR-AUC does not differ significantly from tuned XGBoost in any cell (Appendix~\ref{app:timesfm}).
 
 \begin{table}[p]
 \centering
@@ -153,6 +153,15 @@ Table~\ref{tab:main1h} gives the main results at 1\,h; the corresponding table a
 \label{tab:main1h}
 \begin{adjustbox}{max width=\textwidth}
 \input{generated/tab_main_1h}
+\end{adjustbox}
+\end{table}
+
+\begin{table}[p]
+\centering
+\caption{Main results at 24\,h, all origins. Layout and markers as in Table~\ref{tab:main1h}.}
+\label{tab:main24h}
+\begin{adjustbox}{max width=\textwidth}
+\input{generated/tab_main_24h}
 \end{adjustbox}
 \end{table}
 
@@ -235,7 +244,7 @@ Code, the analysis plan, the deviation log, the model list with pinned revisions
 
 \emph{(i) From the saved predictions.} One command,
 \begin{quote}\texttt{python -m tsenergy.rebuild -{}-jobs 8}\end{quote}
-checks the prediction files against their SHA-256 checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences, verifies that every released result file is reproduced, and rebuilds all tables and figures of this paper. It took 10 minutes (602\,s wall time, of which 3\,s for the tables and figures) on an Apple M1 Max with 8 parallel jobs; all 23 recomputed result files were identical to the released ones. Two inputs are copied rather than recomputed: the measured CPU times, and the files derived from the full 15-minute price series (the price statistics of Appendix~\ref{app:prices} and the series of Figure~\ref{fig:data}).
+checks the prediction files against their SHA-256 checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences, verifies that every released result file is reproduced, and rebuilds all tables and figures of this paper. It took 9.4 minutes (566\,s wall time, of which 5\,s for the tables and figures) on an Apple M1 Max with 8 parallel jobs; all 23 recomputed result files were identical to the released ones. Two inputs are copied rather than recomputed: the measured CPU times, and the files derived from the full 15-minute price series (the price statistics of Appendix~\ref{app:prices} and the series of Figure~\ref{fig:data}).
 
 \emph{(ii) Full rerun.} From the sources (ENTSO-E API token required), in this order; the foundation-model commands run in the separate model environment with the weights at the pinned revisions, and durations are those of our run (8 CPU threads for the foundation models):
 \begin{quote}\raggedright
@@ -263,19 +272,6 @@ Models: Timestral-209M and Timestral-28M (Mistral AI, Modified MIT License, with
 % ======================================================================
 \clearpage
 \appendix
-\section{Main results at 24\,h}
-\label{app:main24h}
-Figure~\ref{fig:diffs} shows the paired differences against tuned XGBoost at 24\,h; Table~\ref{tab:main24h} gives the values.
-
-\begin{table}[H]
-\centering
-\caption{Main results at 24\,h, all origins. Layout and markers as in Table~\ref{tab:main1h}.}
-\label{tab:main24h}
-\begin{adjustbox}{max width=\textwidth}
-\input{generated/tab_main_24h}
-\end{adjustbox}
-\end{table}
-
 \section{Real-time sensitivity}
 \label{app:realtime}
 Prices and past-observed covariates are available up to and including the interval that ends at $T$ (1\,h only; \cfg{none} configurations of the foundation models). Paired differences are against XGBoost re-tuned with the same procedure on the real-time inputs, with a separate Holm family of the four foundation configurations (Table~\ref{tab:realtime}). No default real-time XGBoost was run. With 7-day blocks the results are unchanged except that Chronos-2 PR-AUC in 2025 becomes Holm-significant ($p_{\text{Holm}}=0.048$).

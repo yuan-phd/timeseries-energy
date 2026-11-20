@@ -39,6 +39,8 @@ PS = pd.read_csv(FINAL / "step17" / "a5_price_stats.csv")
 THR = pd.read_csv(FINAL / "step17" / "a5_threshold_points.csv")
 CON_O = pd.read_csv(FINAL / "step18" / "contrasts_overall_1d_7d.csv")
 PS_TR = pd.read_csv(FINAL / "step20" / "train_price_stats.csv")
+C_PERIODS = {"test_a": (pd.Timestamp("2025-01-01"), pd.Timestamp("2026-01-01")),
+             "test_b": (pd.Timestamp("2026-01-01"), pd.Timestamp("2026-10-01"))}  # by target interval start, UTC
 
 NAME = {"timestral209m": "Timestral-209M", "timestral28m": "Timestral-28M", "chronos2": "Chronos-2",
         "timesfm25": "TimesFM 2.5", "xgb_tuned": "XGBoost tuned", "xgb_default": "XGBoost default",
@@ -281,38 +283,54 @@ def save(fig, name):
 # ------------------------------------------------------------------ Figure: data overview
 
 def fig_data():
-    """Target price (ENTSO-E 17.1.f, gap-filled), trailing 90-day P90 threshold, intervals above it,
-    training and test periods. From results/final/price_series/afrr_up_price_15min.csv."""
+    """Data overview, full text width. Top: daily median and maximum of the target price (gap
+    intervals excluded, display only), trailing 90-day P90 threshold (as computed, 15-minute).
+    Bottom: weekly spike rate (share of quarter-hours above the threshold, gaps excluded) and the
+    mean spike rate of each test period over all quarter-hours (definition used in the text and
+    step17/a5_price_stats.csv). From results/final/price_series/afrr_up_price_15min.csv."""
     s = pd.read_csv(FINAL / "price_series" / "afrr_up_price_15min.csv")
-    t = pd.to_datetime(s["interval_start"], utc=True).dt.tz_localize(None)
-    top = 1000.0
-    fig, ax = plt.subplots(figsize=(W1, 2.4))
-    bands = [("2023-01-01", "2025-01-01", "Training 2023–2024"), ("2025-01-01", "2026-01-01", "Test 2025"),
-             ("2026-01-01", "2026-10-01", "Test 2026")]
-    for a, b, lab in bands:
+    s.index = pd.to_datetime(s["interval_start"], utc=True).dt.tz_localize(None)
+    ng = s[s["gap"] == 0]
+    day = ng["price"].resample("1D").agg(["median", "max"])
+    top = float(day["max"].quantile(0.99))
+    week = ng["label"].resample("W-SUN").mean()  # weeks Monday to Sunday (UTC), labelled by their Sunday
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(6.5, 4.1), sharex=True,
+                                 gridspec_kw={"height_ratios": [2.2, 1], "hspace": 0.08})
+    bands = [("2023-01-01", "2025-01-01", "#f4f4f4", "Training 2023–2024"),
+             ("2025-01-01", "2026-01-01", "#e6e6e6", "Test 2025"),
+             ("2026-01-01", "2026-10-01", "#d8d8d8", "Test 2026")]
+    for ax in (a1, a2):
+        for a, b, col, _ in bands:
+            ax.axvspan(pd.Timestamp(a), pd.Timestamp(b), color=col, lw=0, zorder=0)
+        style_axes(ax)
+    for a, b, _, lab in bands:
         a, b = pd.Timestamp(a), pd.Timestamp(b)
-        if lab != "Training 2023–2024":
-            ax.axvline(a, color="black", lw=0.6, ls=(0, (3, 2)), zorder=4)
-        ax.text(a + (b - a) / 2, top * 1.02, lab, ha="center", va="bottom", fontsize=6.5)
-    y = np.minimum(s["price"].to_numpy(float), top)
-    ax.plot(t, y, color="#c8c8c8", lw=0.15, rasterized=True, zorder=1, label="Price (15 min)")
-    sp = s["label"].to_numpy() == 1
-    ax.scatter(t[sp], y[sp], s=0.25, color=FAM_COLOR["chronos2"], lw=0, rasterized=True, zorder=2,
-               label="Above threshold (spike)")
-    ax.plot(t, s["threshold"], color="black", lw=0.8, zorder=3, label="Trailing 90-day P90")
-    ax.set_ylim(0, top)
-    ax.set_xlim(pd.Timestamp("2023-01-01"), pd.Timestamp("2026-10-01"))
-    ax.set_ylabel("aFRR up price (EUR/MWh)")
-    ax.xaxis.set_major_locator(matplotlib.dates.YearLocator())
-    ax.xaxis.set_minor_locator(matplotlib.dates.MonthLocator(bymonth=(4, 7, 10)))
-    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
-    style_axes(ax)
-    h, l = ax.get_legend_handles_labels()
-    h[1] = plt.Line2D([], [], color=FAM_COLOR["chronos2"], marker="o", ms=2.5, ls="none")
-    h[0] = plt.Line2D([], [], color="#c8c8c8", lw=1.2)
-    ax.legend(h, l, frameon=False, loc="upper center", bbox_to_anchor=(0.45, -0.1), ncol=2,
-              handlelength=1.4, columnspacing=1.0)
-    fig.tight_layout(pad=0.3)
+        a1.text(a + (b - a) / 2, top * 1.015, lab, ha="center", va="bottom", fontsize=7)
+    t = day.index + pd.Timedelta("12h")
+    a1.plot(t, np.minimum(day["max"], top), color="#a6a6a6", lw=0.5, zorder=1, label="Daily maximum")
+    a1.plot(t, day["median"], color=FAM_COLOR["chronos2"], lw=0.9, zorder=2, label="Daily median")
+    a1.plot(s.index, s["threshold"], color="black", lw=1.0, zorder=3, label="Trailing 90-day P90 threshold")
+    a1.set_ylim(0, top)
+    a1.set_ylabel("aFRR up price (EUR/MWh)")
+    leg = a1.legend(frameon=True, loc="upper left", ncol=3, bbox_to_anchor=(0.005, 0.95), handlelength=1.8,
+                     fancybox=False, edgecolor="none", framealpha=0.92)
+    leg.set_zorder(5)
+    wt = week.index - pd.Timedelta("3D")  # centre of the week
+    a2.bar(wt, week.to_numpy(), width=6.0, color="#6e6e6e", lw=0, zorder=1, label="Weekly spike rate")
+    for p in ("test_a", "test_b"):
+        a, b = C_PERIODS[p]
+        m = (s.index >= a) & (s.index < b)
+        rate = s.loc[m, "label"].mean()
+        a2.plot([a, b], [rate, rate], color="black", lw=1.0, ls=(0, (4, 2)), zorder=2)
+        a2.text(b - pd.Timedelta("5D"), rate + 0.02, f"mean {rate:.3f}", ha="right", va="bottom", fontsize=6.5, zorder=4,
+                bbox=dict(facecolor="white", edgecolor="none", pad=0.6, alpha=0.92))
+    a2.set_ylim(0, max(0.45, float(week.max()) * 1.05))
+    a2.set_ylabel("Spike rate")
+    a2.set_xlim(pd.Timestamp("2023-01-01"), pd.Timestamp("2026-10-01"))
+    a2.xaxis.set_major_locator(matplotlib.dates.YearLocator())
+    a2.xaxis.set_minor_locator(matplotlib.dates.MonthLocator(bymonth=(4, 7, 10)))
+    a2.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%Y"))
+    fig.subplots_adjust(left=0.08, right=0.99, top=0.95, bottom=0.07)
     save(fig, "fig_data.pdf")
 
 
