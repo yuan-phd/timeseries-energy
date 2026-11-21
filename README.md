@@ -1,8 +1,24 @@
 # Zero-shot foundation models versus gradient boosting for Swiss aFRR price spikes
 
-Code, analysis plan, deviation log, released predictions and results for the paper *Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints* (arXiv: [ARXIV ID]). The paper source is in `paper/`.
+[![Code licence: MIT](https://img.shields.io/badge/code%20licence-MIT-blue.svg)](LICENSE)
+[![Data licence: CC BY 4.0](https://img.shields.io/badge/data%20licence-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-The study compares zero-shot Timestral-209M, Timestral-28M, Chronos-2 and TimesFM 2.5 with tuned and default XGBoost quantile regression for spikes of the Swiss aFRR up-regulation price, 1 h and 24 h ahead, using only data published by the forecast time.
+aFRR (automatic frequency restoration reserve) is balancing energy that the grid operator activates automatically to keep the power system balanced; in this study a price spike is a 15-minute interval whose Swiss aFRR up-regulation price exceeds the 90th percentile of the prices in the preceding 90 days.
+
+Code, analysis plan, deviation log, released predictions and results for the paper *Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints* (arXiv: link to follow). The paper source is in `paper/`.
+
+The study compares zero-shot Timestral-209M, Timestral-28M, Chronos-2 and TimesFM 2.5 with tuned and default XGBoost quantile regression for these spikes, 1 h and 24 h ahead, on two test periods (2025; January to September 2026), using only data published by the forecast time.
+
+## Main result
+
+- **CRPS (primary metric), both horizons:** seven of the eight Timestral and Chronos-2 configurations have significantly lower CRPS than both tuned and default XGBoost in all four horizon-by-period cells (Holm-corrected paired day-block bootstrap, 1-day blocks); the eighth, Chronos-2 `known_future`, in three of four. Relative to the stronger XGBoost model, CRPS is lower by 2.5 to 5.8 % (1.0 to 2.4 EUR/MWh) at 1 h 2025 and 7.5 to 10.3 % (2.2 to 3.0 EUR/MWh) at 1 h 2026; at 24 h by 1.7 to 5.0 % (0.8 to 2.2 EUR/MWh) in 2025 and 7.6 to 10.7 % (2.5 to 3.6 EUR/MWh) in 2026 (configurations significant against both; 95 % intervals in [`results/final/main_table.md`](results/final/main_table.md)).
+- **Spike ranking (PR-AUC):** the point estimates of all eight Timestral and Chronos-2 configurations exceed both XGBoost models in every cell, but the number significant against both ranges from eight to none across cells and block lengths; the ranking advantage is small and sensitive to block length.
+- TimesFM 2.5 is a reference only and enters none of these claims.
+- **Scope and limits:** one market and one target series; all foundation models are used zero-shot (fine-tuning not evaluated); XGBoost is fitted once on 2023–2024 and not refitted during the test periods (a refitted baseline was not evaluated).
+
+<img src="paper/figures/fig_diffs.png" width="420" alt="Paired differences against tuned XGBoost at 1 h and 24 h in 2025 and 2026: all eight Timestral and Chronos-2 configurations have lower CRPS than tuned XGBoost in all four cells; their PR-AUC point estimates are higher, but fewer of these differences are significant, none at 24 h 2026.">
+
+*Paired differences of each configuration against tuned XGBoost (all features), all origins, 1-day blocks, with 95 % bootstrap intervals; columns: CRPS and Brier score (lower is better), PR-AUC (higher is better). Filled markers: Holm p < 0.05 in either direction (raw p for default XGBoost). Paper Figure 3; source PDF [`paper/figures/fig_diffs.pdf`](paper/figures/fig_diffs.pdf), data [`results/final/paired_diffs_vs_xgb_all.csv`](results/final/paired_diffs_vs_xgb_all.csv).*
 
 ## Repository
 
@@ -22,6 +38,8 @@ The study compares zero-shot Timestral-209M, Timestral-28M, Chronos-2 and TimesF
 From the released predictions (environment `environment.yml`), one command recomputes all results and rebuilds every table and figure (9.4 minutes on an Apple M1 Max with 8 parallel jobs):
 
 ```bash
+conda env create -f environment.yml
+conda activate afrr4
 python -m tsenergy.rebuild --jobs 8
 ```
 
@@ -44,7 +62,15 @@ Changes made: conversion to a 15-minute UTC grid, unit conversion, gap filling o
 
 ## Citation
 
-See `CITATION.cff`.
+See `CITATION.cff`. BibTeX (generated from it with cffconvert; arXiv entry to follow):
+
+```bibtex
+@misc{yuan_timeseries_energy,
+author = {Yuan, Ye},
+title = {Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints},
+url = {https://github.com/yuan-phd/timeseries-energy}
+}
+```
 
 ## Contact
 
