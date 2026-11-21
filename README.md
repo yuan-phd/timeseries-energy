@@ -3,7 +3,7 @@
 [![Code licence: MIT](https://img.shields.io/badge/code%20licence-MIT-blue.svg)](LICENSE)
 [![Data licence: CC BY 4.0](https://img.shields.io/badge/data%20licence-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-aFRR (automatic frequency restoration reserve) is balancing energy that the grid operator activates automatically to keep the power system balanced; in this study a price spike is a 15-minute interval whose Swiss aFRR up-regulation price exceeds the 90th percentile of the prices in the preceding 90 days.
+aFRR (automatic frequency restoration reserve) is balancing energy that the transmission system operator (Swissgrid) activates automatically to keep the power system balanced; in this study a price spike is a 15-minute interval whose Swiss aFRR up-regulation price exceeds the 90th percentile of the prices in the preceding 90 days.
 
 Code, analysis plan, deviation log, released predictions and results for the paper *Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints* (arXiv: link to follow). The paper source is in `paper/`.
 
@@ -67,8 +67,10 @@ See `CITATION.cff`. BibTeX (generated from it with cffconvert; arXiv entry to fo
 ```bibtex
 @misc{yuan_timeseries_energy,
 author = {Yuan, Ye},
+month = {11},
 title = {Do zero-shot foundation models beat gradient boosting for Swiss aFRR price spikes? A benchmark under publication-time constraints},
-url = {https://github.com/yuan-phd/timeseries-energy}
+url = {https://github.com/yuan-phd/timeseries-energy},
+year = {2026}
 }
 ```
 

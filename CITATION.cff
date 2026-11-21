@@ -9,6 +9,7 @@ authors:
 repository-code: "https://github.com/yuan-phd/timeseries-energy"
 url: "https://github.com/yuan-phd/timeseries-energy"
 version: "v1.0-arxiv"
+date-released: "2026-11-21"
 license: MIT
 keywords:
   - time-series foundation models
