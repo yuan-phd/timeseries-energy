@@ -1,4 +1,4 @@
-"""Rebuild every result file, table and figure of the paper from the released predictions
+"""Rebuild the benchmark results from the released predictions
 (results/final/predictions/), without data, model weights or model runs:
 
   python -m tsenergy.rebuild --jobs 8
@@ -8,7 +8,8 @@
    step-18 analyses on the same bootstrap resamples, into results/rebuild/ (not committed).
 3. Compares every recomputed CSV with the released one in results/final/ (same rows, numeric
    columns within 1e-9, text columns equal) and writes results/rebuild/rebuild_check.json.
-4. Builds the paper's tables and figures (paper/make_figures.py) from results/rebuild/.
+4. Builds the manuscript tables and figures if the local script is available and
+   --no-figures was not supplied.
 
 Not recomputable from predictions and copied from results/final/: the measured runtimes
 (runtime_all.json) and the price statistics and price series, which need the full 15-minute target
@@ -96,7 +97,11 @@ def run(n_jobs=1, log=print, figures=True):
     ok = all(c["pass"] for c in checks.values())
     t_eval = time.time() - t0
     if figures:
-        subprocess.run([sys.executable, str(C.ROOT / "paper" / "make_figures.py"), "--final", str(OUT)], check=True)
+        script = C.ROOT / "paper" / "make_figures.py"
+        if script.is_file():
+            subprocess.run([sys.executable, str(script), "--final", str(OUT)], check=True)
+        else:
+            log("rebuild: skipping manuscript tables and figures (local script unavailable)")
     rep = {"pass": ok, "n_files_compared": len(checks), "copied_not_recomputed": COPIED,
            "seconds_evaluation": round(t_eval, 1), "seconds_total": round(time.time() - t0, 1), "files": checks}
     (OUT / "rebuild_check.json").write_text(json.dumps(rep, indent=1))

@@ -1,6 +1,6 @@
 # Released predictions and results
 
-This directory holds the saved test-period predictions of every model configuration and all aggregated result files of the paper. Every table and figure of the paper is rebuilt from these files by one command (below). Of the input dataset, only the gap-filled target price series (ENTSO-E 17.1.f) is released (`price_series/`); the rest is not redistributed and is rebuilt from the original sources (DATA.md).
+This directory holds the test-period predictions for every model configuration and the aggregated benchmark results. The released predictions are sufficient to recompute the metrics and statistical tests. The only input series included is the gap-filled target price (ENTSO-E 17.1.f) in `price_series/`. See [DATA.md](../../DATA.md) to rebuild the other inputs from their original sources.
 
 ## Licence and attribution
 
@@ -35,10 +35,12 @@ Prediction columns: `origin` (forecast time T, UTC), `horizon` (1h, 24h), `targe
 **(i) From the saved predictions** (environment `afrr4`, `environment.yml`):
 
 ```bash
-python -m tsenergy.rebuild --jobs 8
+python -m tsenergy.rebuild --jobs 8 --no-figures
 ```
 
-Checks the checksums, recomputes all metrics, bootstrap intervals, Holm corrections, contrasts and the difference-in-differences into `results/rebuild/`, verifies that every CSV here is reproduced (`results/rebuild/rebuild_check.json`) and rebuilds the paper's tables and figures (`paper/generated/`, `paper/figures/`). Measured runtime: 566 s (9.4 min, of which 5 s for the tables and figures) on an Apple M1 Max with 8 jobs; all 23 recomputed CSV files identical (maximum absolute difference 0). Copied, not recomputed: `runtime_all.json` (measured CPU times) and the price statistics and series (`step17/a5_*`, `step20/*`, `price_series/*`), which need the full 15-minute price series.
+The command verifies prediction checksums and recomputes metrics, bootstrap intervals, Holm corrections, contrasts and difference-in-differences in `results/rebuild/`. It compares 23 recomputed CSVs with the released files and writes `results/rebuild/rebuild_check.json`. The original evaluation took 561 seconds on an Apple M1 Max with 8 jobs and reproduced all 23 CSVs with a maximum absolute difference of zero.
+
+The rebuild copies measured CPU times (`runtime_all.json`), price statistics and the target series (`step17/a5_*`, `step20/*`, `price_series/*`) from the release. The `--no-figures` option skips the manuscript tables and figures.
 
 **(ii) Full rerun** (times from our run on an Apple M1 Max, CPU only):
 
@@ -55,7 +57,6 @@ python -m tsenergy.step17 --jobs 8                   # about 3 min
 python -m tsenergy.step18 --jobs 8                   # about 4 min
 python -m tsenergy.step20
 python -m tsenergy.price_series                # target price series for the data-overview figure
-python paper/make_figures.py
 ```
 
 `step15 run` commits the XGBoost selection and tries to push it before generating any test-period prediction (as in the original run); a failed push is logged and does not stop the run.

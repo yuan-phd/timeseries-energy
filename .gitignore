@@ -47,6 +47,7 @@ models/
 !results/final/predictions/*.parquet
 !results/final/predictions/fm/*.parquet
 
-# arXiv source package and its zip copy (scripts/build_arxiv.sh writes both to paper/)
+# Local manuscript, figures, tables and submission packages
+/paper/
 arxiv_submission.tar.gz
 arxiv_test.zip
